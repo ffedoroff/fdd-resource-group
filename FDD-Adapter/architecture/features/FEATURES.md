@@ -1,6 +1,6 @@
 # Features: resource-group
 
-**Status Overview**: 5 features total (1 implemented, 0 in development, 0 design ready, 0 in design, 4 not started)
+**Status Overview**: 5 features total (2 implemented, 0 in development, 0 design ready, 0 in design, 3 not started)
 
 **Meaning**:
 - ⏳ NOT_STARTED
@@ -39,10 +39,10 @@
 
 ---
 
-### 2. [fdd-resource-group-feature-type-management](feature-type-management/) ⏳ HIGH
+### 2. [fdd-resource-group-feature-type-management](feature-type-management/) ✅ HIGH
 
 - **Purpose**: CRUD operations for resource group types with validation and owner-based authorization
-- **Status**: NOT_STARTED
+- **Status**: IMPLEMENTED
 - **Depends On**: [feature-rest-api-foundation](feature-rest-api-foundation/) `ph-2`
 - **Blocks**: [feature-group-management](feature-group-management/)
 - **Scope**:
@@ -59,8 +59,8 @@
 - **Constraints Affected**:
   - `fdd-resource-group-constraint-authorization`
 - **Phases**:
-  - `ph-1`: ⏳ NOT_STARTED — Type CRUD endpoints
-  - `ph-2`: ⏳ NOT_STARTED — Type validation and authorization
+  - `ph-1`: ✅ IMPLEMENTED — Type CRUD endpoints
+  - `ph-2`: ✅ IMPLEMENTED — Type validation and authorization
     - **Depends On**:
       - [feature-rest-api-foundation](feature-rest-api-foundation/) `ph-2`
 

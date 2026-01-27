@@ -4,7 +4,7 @@
 
 **Feature ID**: `fdd-resource-group-feature-type-management`
 
-**Status**: NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 ### 1. Overview
 
@@ -27,7 +27,7 @@ The Type Management feature enables applications to define and manage resource g
 
 ### Application Service Creates Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-flow-create-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-flow-create-type`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -43,34 +43,34 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /types with JSON body (code, allowed_parent_types) - `inst-construct-create-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token in Authorization header - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler receives request and extracts JSON body - `inst-extract-body`
-5. [ ] - `ph-2` - Validate type code format: length 1-63 characters, no spaces, case-insensitive - `inst-validate-code-format`
-6. [ ] - `ph-2` - **IF** type code format is invalid - `inst-check-code-format`
-   1. [ ] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", detail: "Type code must be 1-63 characters with no spaces") - `inst-return-code-format-error`
-7. [ ] - `ph-2` - **ELSE** - `inst-code-format-valid`
-   1. [ ] - `ph-2` - Normalize type code to uppercase for uniqueness check - `inst-normalize-code`
-   2. [ ] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-duplicate`
-   3. [ ] - `ph-2` - **IF** type code already exists (case-insensitive) - `inst-check-duplicate`
-      1. [ ] - `ph-3` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/type-already-exists", detail: "Type code already exists") - `inst-return-duplicate-error`
-   4. [ ] - `ph-2` - **ELSE** - `inst-no-duplicate`
-      1. [ ] - `ph-2` - **IF** allowed_parent_types is provided - `inst-check-parent-types`
-         1. [ ] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
-            1. [ ] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
-            2. [ ] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
-               1. [ ] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", detail: "Parent type does not exist: {parent_type_code}") - `inst-return-parent-not-found`
-      2. [ ] - `ph-2` - Set owner_id to application_id from authentication context - `inst-set-owner`
-      3. [ ] - `ph-2` - Set owner_type to "application" - `inst-set-owner-type`
-      4. [ ] - `ph-1` - DB: INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW()) - `inst-db-insert-type`
-      5. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-created`
-      6. [ ] - `ph-1` - API: RETURN 201 Created with Location header /types/{code} and JSON body with type data - `inst-return-created`
+1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /types with JSON body (code, allowed_parent_types) - `inst-construct-create-request` (client-side)
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token in Authorization header - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+4. [x] - `ph-1` - Route handler receives request and extracts JSON body - `inst-extract-body`
+5. [x] - `ph-2` - Validate type code format: length 1-63 characters, no spaces, case-insensitive - `inst-validate-code-format`
+6. [x] - `ph-2` - **IF** type code format is invalid - `inst-check-code-format`
+   1. [x] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", detail: "Type code must be 1-63 characters with no spaces") - `inst-return-code-format-error`
+7. [x] - `ph-2` - **ELSE** - `inst-code-format-valid`
+   1. [x] - `ph-2` - Normalize type code to uppercase for uniqueness check - `inst-normalize-code`
+   2. [x] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-duplicate`
+   3. [x] - `ph-2` - **IF** type code already exists (case-insensitive) - `inst-check-duplicate`
+      1. [x] - `ph-3` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/type-already-exists", detail: "Type code already exists") - `inst-return-duplicate-error`
+   4. [x] - `ph-2` - **ELSE** - `inst-no-duplicate`
+      1. [x] - `ph-2` - **IF** allowed_parent_types is provided - `inst-check-parent-types`
+         1. [x] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
+            1. [x] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
+            2. [x] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
+               1. [x] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", detail: "Parent type does not exist: {parent_type_code}") - `inst-return-parent-not-found`
+      2. [x] - `ph-2` - Set owner_id to application_id from authentication context - `inst-set-owner`
+      3. [x] - `ph-2` - Set owner_type to "application" - `inst-set-owner-type`
+      4. [x] - `ph-1` - DB: INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW()) - `inst-db-insert-type`
+      5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-created`
+      6. [x] - `ph-1` - API: RETURN 201 Created with Location header /types/{code} and JSON body with type data - `inst-return-created`
 <!-- fdd-id-content -->
 
 ### Application Service Retrieves Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-flow-get-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-flow-get-type`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -84,20 +84,20 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types/{code} - `inst-construct-get-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [ ] - `ph-1` - **IF** type not found - `inst-check-found`
-   1. [ ] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Type not found: {code}") - `inst-return-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-type-found`
-   1. [ ] - `ph-1` - API: RETURN 200 OK with JSON body containing type data (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) - `inst-return-type`
+1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types/{code} - `inst-construct-get-request` (client-side)
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+   1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Type not found: {code}") - `inst-return-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+   1. [x] - `ph-1` - API: RETURN 200 OK with JSON body containing type data (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) - `inst-return-type`
 <!-- fdd-id-content -->
 
 ### Application Service Updates Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-flow-update-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-flow-update-type`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -112,30 +112,30 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: PATCH /types/{code} with JSON body (allowed_parent_types) - `inst-construct-update-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts type code from path parameter and JSON body - `inst-extract-params`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [ ] - `ph-1` - **IF** type not found - `inst-check-found`
-   1. [ ] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-type-found`
-   1. [ ] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
-      1. [ ] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (type: "https://example.com/probs/forbidden", detail: "Only type owner can modify type") - `inst-return-forbidden`
-   2. [ ] - `ph-2` - **ELSE** - `inst-is-owner`
-      1. [ ] - `ph-2` - **IF** allowed_parent_types is provided - `inst-check-parent-types`
-         1. [ ] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
-            1. [ ] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
-            2. [ ] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
-               1. [ ] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "Parent type does not exist: {parent_type_code}") - `inst-return-parent-not-found`
-      2. [ ] - `ph-1` - DB: UPDATE resource_group_types SET allowed_parent_types = ?, updated_at = NOW() WHERE code = ? - `inst-db-update-type`
-      3. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-updated`
-      4. [ ] - `ph-1` - API: RETURN 200 OK with JSON body containing updated type data - `inst-return-updated`
+1. [ ] - `ph-1` - Application Service constructs HTTP request: PATCH /types/{code} with JSON body (allowed_parent_types) - `inst-construct-update-request` (client-side)
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts type code from path parameter and JSON body - `inst-extract-params`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+   1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+   1. [x] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
+      1. [x] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (type: "https://example.com/probs/forbidden", detail: "Only type owner can modify type") - `inst-return-forbidden`
+   2. [x] - `ph-2` - **ELSE** - `inst-is-owner`
+      1. [x] - `ph-2` - **IF** allowed_parent_types is provided - `inst-check-parent-types`
+         1. [x] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
+            1. [x] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
+            2. [x] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
+               1. [x] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "Parent type does not exist: {parent_type_code}") - `inst-return-parent-not-found`
+      2. [x] - `ph-1` - DB: UPDATE resource_group_types SET allowed_parent_types = ?, updated_at = NOW() WHERE code = ? - `inst-db-update-type`
+      3. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-updated`
+      4. [x] - `ph-1` - API: RETURN 200 OK with JSON body containing updated type data - `inst-return-updated`
 <!-- fdd-id-content -->
 
 ### Application Service Deletes Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-flow-delete-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-flow-delete-type`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -151,28 +151,28 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /types/{code} - `inst-construct-delete-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [ ] - `ph-1` - **IF** type not found - `inst-check-found`
-   1. [ ] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-type-found`
-   1. [ ] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
-      1. [ ] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (detail: "Only type owner can delete type") - `inst-return-forbidden`
-   2. [ ] - `ph-2` - **ELSE** - `inst-is-owner`
-      1. [ ] - `ph-1` - DB: SELECT COUNT(*) FROM resource_groups WHERE type_code = ? - `inst-db-check-groups-exist`
-      2. [ ] - `ph-1` - **IF** count > 0 - `inst-check-groups-exist`
-         1. [ ] - `ph-3` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/type-in-use", detail: "Cannot delete type: groups of this type exist") - `inst-return-conflict`
-      3. [ ] - `ph-1` - **ELSE** - `inst-no-groups`
-         1. [ ] - `ph-1` - DB: DELETE FROM resource_group_types WHERE code = ? - `inst-db-delete-type`
-         2. [ ] - `ph-1` - API: RETURN 204 No Content - `inst-return-deleted`
+1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /types/{code} - `inst-construct-delete-request` (client-side)
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+   1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+   1. [x] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
+      1. [x] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (detail: "Only type owner can delete type") - `inst-return-forbidden`
+   2. [x] - `ph-2` - **ELSE** - `inst-is-owner`
+      1. [x] - `ph-1` - DB: SELECT COUNT(*) FROM resource_groups WHERE type_code = ? - `inst-db-check-groups-exist`
+      2. [x] - `ph-1` - **IF** count > 0 - `inst-check-groups-exist`
+         1. [x] - `ph-3` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/type-in-use", detail: "Cannot delete type: groups of this type exist") - `inst-return-conflict`
+      3. [x] - `ph-1` - **ELSE** - `inst-no-groups`
+         1. [x] - `ph-1` - DB: DELETE FROM resource_group_types WHERE code = ? - `inst-db-delete-type`
+         2. [x] - `ph-1` - API: RETURN 204 No Content - `inst-return-deleted`
 <!-- fdd-id-content -->
 
 ### Application Service Lists Resource Group Types
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-flow-list-types`
+- [x] **ID**: `fdd-resource-group-feature-type-management-flow-list-types`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -184,19 +184,19 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types - `inst-construct-list-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler processes list request - `inst-process-list`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_group_types ORDER BY code - `inst-db-select-all`
-6. [ ] - `ph-1` - API: RETURN 200 OK with JSON array containing all type data - `inst-return-list`
+1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types - `inst-construct-list-request` (client-side)
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+4. [x] - `ph-1` - Route handler processes list request - `inst-process-list`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types ORDER BY code - `inst-db-select-all`
+6. [x] - `ph-1` - API: RETURN 200 OK with JSON array containing all type data - `inst-return-list`
 <!-- fdd-id-content -->
 
 ## C. Algorithms (FDL)
 
 ### Validate Type Code Format
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-algo-validate-code-format`
+- [x] **ID**: `fdd-resource-group-feature-type-management-algo-validate-code-format`
 
 <!-- fdd-id-content -->
 **Input**: Type code string
@@ -204,20 +204,20 @@ The Type Management feature enables applications to define and manage resource g
 **Output**: Validation result (valid or error message)
 
 **Steps**:
-1. [ ] - `ph-2` - **IF** type code is empty - `inst-check-empty`
-   1. [ ] - `ph-2` - **RETURN** error: "Type code is required" - `inst-return-empty-error`
-2. [ ] - `ph-2` - **IF** type code length < 1 - `inst-check-min-length`
-   1. [ ] - `ph-2` - **RETURN** error: "Type code must be at least 1 character" - `inst-return-min-length-error`
-3. [ ] - `ph-2` - **IF** type code length > 63 - `inst-check-max-length`
-   1. [ ] - `ph-2` - **RETURN** error: "Type code must be at most 63 characters" - `inst-return-max-length-error`
-4. [ ] - `ph-2` - **IF** type code contains whitespace characters - `inst-check-whitespace`
-   1. [ ] - `ph-2` - **RETURN** error: "Type code must not contain spaces" - `inst-return-whitespace-error`
-5. [ ] - `ph-2` - **RETURN** valid - `inst-return-valid`
+1. [x] - `ph-2` - **IF** type code is empty - `inst-check-empty`
+   1. [x] - `ph-2` - **RETURN** error: "Type code is required" - `inst-return-empty-error`
+2. [x] - `ph-2` - **IF** type code length < 1 - `inst-check-min-length`
+   1. [x] - `ph-2` - **RETURN** error: "Type code must be at least 1 character" - `inst-return-min-length-error`
+3. [x] - `ph-2` - **IF** type code length > 63 - `inst-check-max-length`
+   1. [x] - `ph-2` - **RETURN** error: "Type code must be at most 63 characters" - `inst-return-max-length-error`
+4. [x] - `ph-2` - **IF** type code contains whitespace characters - `inst-check-whitespace`
+   1. [x] - `ph-2` - **RETURN** error: "Type code must not contain spaces" - `inst-return-whitespace-error`
+5. [x] - `ph-2` - **RETURN** valid - `inst-return-valid`
 <!-- fdd-id-content -->
 
 ### Check Type Ownership
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-algo-check-ownership`
+- [x] **ID**: `fdd-resource-group-feature-type-management-algo-check-ownership`
 
 <!-- fdd-id-content -->
 **Input**: Type code, application_id from authentication context
@@ -225,18 +225,18 @@ The Type Management feature enables applications to define and manage resource g
 **Output**: Boolean (true if owner, false otherwise)
 
 **Steps**:
-1. [ ] - `ph-2` - DB: SELECT owner_id FROM resource_group_types WHERE code = ? - `inst-db-select-owner`
-2. [ ] - `ph-2` - **IF** type not found - `inst-check-found`
-   1. [ ] - `ph-2` - **RETURN** false - `inst-return-not-found`
-3. [ ] - `ph-2` - **IF** owner_id == application_id - `inst-check-match`
-   1. [ ] - `ph-2` - **RETURN** true - `inst-return-is-owner`
-4. [ ] - `ph-2` - **ELSE** - `inst-not-owner`
-   1. [ ] - `ph-2` - **RETURN** false - `inst-return-not-owner`
+1. [x] - `ph-2` - DB: SELECT owner_id FROM resource_group_types WHERE code = ? - `inst-db-select-owner`
+2. [x] - `ph-2` - **IF** type not found - `inst-check-found`
+   1. [x] - `ph-2` - **RETURN** false - `inst-return-not-found`
+3. [x] - `ph-2` - **IF** owner_id == application_id - `inst-check-match`
+   1. [x] - `ph-2` - **RETURN** true - `inst-return-is-owner`
+4. [x] - `ph-2` - **ELSE** - `inst-not-owner`
+   1. [x] - `ph-2` - **RETURN** false - `inst-return-not-owner`
 <!-- fdd-id-content -->
 
 ### Validate Parent Types
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-algo-validate-parent-types`
+- [x] **ID**: `fdd-resource-group-feature-type-management-algo-validate-parent-types`
 
 <!-- fdd-id-content -->
 **Input**: Array of parent type codes
@@ -244,21 +244,21 @@ The Type Management feature enables applications to define and manage resource g
 **Output**: Validation result (valid or error message with invalid type code)
 
 **Steps**:
-1. [ ] - `ph-2` - **IF** allowed_parent_types is empty array - `inst-check-empty`
-   1. [ ] - `ph-2` - **RETURN** valid (empty array is allowed) - `inst-return-valid-empty`
-2. [ ] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
-   1. [ ] - `ph-2` - Validate parent_type_code format using `fdd-resource-group-feature-type-management-algo-validate-code-format` - `inst-validate-parent-format`
-   2. [ ] - `ph-2` - **IF** parent type code format is invalid - `inst-check-parent-format`
-      1. [ ] - `ph-2` - **RETURN** error: "Invalid parent type code format: {parent_type_code}" - `inst-return-parent-format-error`
-   3. [ ] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
-   4. [ ] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
-      1. [ ] - `ph-2` - **RETURN** error: "Parent type does not exist: {parent_type_code}" - `inst-return-parent-not-found-error`
-3. [ ] - `ph-2` - **RETURN** valid - `inst-return-valid`
+1. [x] - `ph-2` - **IF** allowed_parent_types is empty array - `inst-check-empty`
+   1. [x] - `ph-2` - **RETURN** valid (empty array is allowed) - `inst-return-valid-empty`
+2. [x] - `ph-2` - **FOR EACH** parent_type_code in allowed_parent_types - `inst-for-each-parent`
+   1. [x] - `ph-2` - Validate parent_type_code format using `fdd-resource-group-feature-type-management-algo-validate-code-format` - `inst-validate-parent-format`
+   2. [x] - `ph-2` - **IF** parent type code format is invalid - `inst-check-parent-format`
+      1. [x] - `ph-2` - **RETURN** error: "Invalid parent type code format: {parent_type_code}" - `inst-return-parent-format-error`
+   3. [x] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-parent-exists`
+   4. [x] - `ph-2` - **IF** parent type does not exist - `inst-check-parent-exists`
+      1. [x] - `ph-2` - **RETURN** error: "Parent type does not exist: {parent_type_code}" - `inst-return-parent-not-found-error`
+3. [x] - `ph-2` - **RETURN** valid - `inst-return-valid`
 <!-- fdd-id-content -->
 
 ### Check Type In Use
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-algo-check-type-in-use`
+- [x] **ID**: `fdd-resource-group-feature-type-management-algo-check-type-in-use`
 
 <!-- fdd-id-content -->
 **Input**: Type code
@@ -266,11 +266,11 @@ The Type Management feature enables applications to define and manage resource g
 **Output**: Boolean (true if type has groups, false otherwise)
 
 **Steps**:
-1. [ ] - `ph-1` - DB: SELECT COUNT(*) FROM resource_groups WHERE type_code = ? - `inst-db-count-groups`
-2. [ ] - `ph-1` - **IF** count > 0 - `inst-check-count`
-   1. [ ] - `ph-1` - **RETURN** true - `inst-return-in-use`
-3. [ ] - `ph-1` - **ELSE** - `inst-not-in-use`
-   1. [ ] - `ph-1` - **RETURN** false - `inst-return-not-in-use`
+1. [x] - `ph-1` - DB: SELECT COUNT(*) FROM resource_groups WHERE type_code = ? - `inst-db-count-groups`
+2. [x] - `ph-1` - **IF** count > 0 - `inst-check-count`
+   1. [x] - `ph-1` - **RETURN** true - `inst-return-in-use`
+3. [x] - `ph-1` - **ELSE** - `inst-not-in-use`
+   1. [x] - `ph-1` - **RETURN** false - `inst-return-not-in-use`
 <!-- fdd-id-content -->
 
 ## D. States (FDL)
@@ -295,10 +295,10 @@ The Type Management feature enables applications to define and manage resource g
 
 ### Create Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-req-create-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-req-create-type`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to create resource group types. The endpoint SHALL validate type code format (1-63 characters, no spaces, case-insensitive unique). The endpoint SHALL validate that all parent types exist. The endpoint SHALL set the owner to the authenticated application. The endpoint SHALL return 201 Created with Location header on success, or 400/409 with RFC-9457 Problem Details on error.
 
@@ -319,16 +319,16 @@ The Type Management feature enables applications to define and manage resource g
 - `fdd-resource-group-feature-type-management-algo-validate-parent-types`
 
 **Phases**:
-- [ ] `ph-1`: POST /types endpoint implementation, database insert
-- [ ] `ph-2`: Type code format validation, parent type validation, owner assignment
+- [x] `ph-1`: POST /types endpoint implementation, database insert
+- [x] `ph-2`: Type code format validation, parent type validation, owner assignment
 <!-- fdd-id-content -->
 
 ### Retrieve Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-req-get-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-req-get-type`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to retrieve a resource group type by code. The endpoint SHALL return 200 OK with type data on success, or 404 Not Found with RFC-9457 Problem Details if type does not exist.
 
@@ -343,15 +343,15 @@ The Type Management feature enables applications to define and manage resource g
 - `fdd-resource-group-feature-type-management-flow-get-type`
 
 **Phases**:
-- [ ] `ph-1`: GET /types/{code} endpoint implementation, database select
+- [x] `ph-1`: GET /types/{code} endpoint implementation, database select
 <!-- fdd-id-content -->
 
 ### Update Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-req-update-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-req-update-type`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to update resource group type properties. The endpoint SHALL only allow updates by the type owner. The endpoint SHALL validate that all parent types exist. The endpoint SHALL return 200 OK with updated type data on success, or 403 Forbidden/400 Bad Request/404 Not Found with RFC-9457 Problem Details on error.
 
@@ -371,16 +371,16 @@ The Type Management feature enables applications to define and manage resource g
 - `fdd-resource-group-feature-type-management-algo-validate-parent-types`
 
 **Phases**:
-- [ ] `ph-1`: PATCH /types/{code} endpoint implementation, database update
-- [ ] `ph-2`: Ownership validation, parent type validation
+- [x] `ph-1`: PATCH /types/{code} endpoint implementation, database update
+- [x] `ph-2`: Ownership validation, parent type validation
 <!-- fdd-id-content -->
 
 ### Delete Resource Group Type
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-req-delete-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-req-delete-type`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to delete a resource group type. The endpoint SHALL only allow deletion by the type owner. The endpoint SHALL prevent deletion if groups of this type exist. The endpoint SHALL return 204 No Content on success, or 403 Forbidden/409 Conflict/404 Not Found with RFC-9457 Problem Details on error.
 
@@ -400,16 +400,16 @@ The Type Management feature enables applications to define and manage resource g
 - `fdd-resource-group-feature-type-management-algo-check-type-in-use`
 
 **Phases**:
-- [ ] `ph-1`: DELETE /types/{code} endpoint implementation, database delete, type in-use check
-- [ ] `ph-2`: Ownership validation
+- [x] `ph-1`: DELETE /types/{code} endpoint implementation, database delete, type in-use check
+- [x] `ph-2`: Ownership validation
 <!-- fdd-id-content -->
 
 ### List Resource Group Types
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-req-list-types`
+- [x] **ID**: `fdd-resource-group-feature-type-management-req-list-types`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to list all resource group types. The endpoint SHALL return 200 OK with JSON array containing all types ordered by code.
 
@@ -424,5 +424,5 @@ The Type Management feature enables applications to define and manage resource g
 - `fdd-resource-group-feature-type-management-flow-list-types`
 
 **Phases**:
-- [ ] `ph-1`: GET /types endpoint implementation, database select all
+- [x] `ph-1`: GET /types endpoint implementation, database select all
 <!-- fdd-id-content -->
