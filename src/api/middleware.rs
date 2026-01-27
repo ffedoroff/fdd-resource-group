@@ -1,3 +1,6 @@
+// @fdd-algo:fdd-resource-group-feature-rest-api-foundation-algo-authenticate-token:ph-2
+// @fdd-req:fdd-resource-group-feature-rest-api-foundation-req-authentication:ph-2
+// @fdd-flow:fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-2
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-algo-authenticate-token:ph-2:inst-extract-token-string
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-req-authentication:ph-2:inst-extract-token
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-2:inst-extract-token
@@ -30,17 +33,18 @@ pub async fn auth_middleware(
         .and_then(|h| h.to_str().ok());
 
     // Check if header is present
-    if auth_header.is_none() {
-        return ProblemDetails::new(
-            "https://example.com/probs/unauthorized".to_string(),
-            "Authentication Required".to_string(),
-            StatusCode::UNAUTHORIZED,
-            "Missing Authorization header".to_string(),
-        )
-        .into_response();
-    }
-
-    let auth_header = auth_header.unwrap();
+    let auth_header = match auth_header {
+        Some(header) => header,
+        None => {
+            return ProblemDetails::new(
+                "https://example.com/probs/unauthorized".to_string(),
+                "Authentication Required".to_string(),
+                StatusCode::UNAUTHORIZED,
+                "Missing Authorization header".to_string(),
+            )
+            .into_response();
+        }
+    };
 
     // Check Bearer token format
     if !auth_header.starts_with("Bearer ") {
@@ -54,7 +58,9 @@ pub async fn auth_middleware(
     }
 
     // Extract token string
-    let token = auth_header.strip_prefix("Bearer ").unwrap().trim();
+    let token = auth_header.strip_prefix("Bearer ")
+        .expect("Bearer prefix already checked")
+        .trim();
 
     // Check if token is empty
     if token.is_empty() {
