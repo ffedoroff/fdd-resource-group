@@ -1,6 +1,7 @@
 pub mod api;
 pub mod domain;
 pub mod error;
+pub mod groups;
 pub mod types;
 
 use axum::{
@@ -33,6 +34,11 @@ pub fn create_app(db: SqlitePool) -> Router {
         .route("/types/:code", get(api::types::get_type))
         .route("/types/:code", patch(api::types::update_type))
         .route("/types/:code", delete(api::types::delete_type))
+        .route("/groups", post(api::groups::create_group))
+        .route("/groups/:id", get(api::groups::get_group))
+        .route("/groups/:id", patch(api::groups::update_group))
+        .route("/groups/:id", delete(api::groups::delete_group))
+        .route("/groups/:id/move", post(api::groups::move_group))
         .route_layer(middleware::from_fn_with_state(
             app_state.db.clone(),
             api::middleware::auth_middleware,

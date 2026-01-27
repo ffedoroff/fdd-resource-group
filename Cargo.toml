@@ -16,6 +16,7 @@ tracing-subscriber = "0.3"
 sha2 = "0.10"
 chrono = { version = "0.4", features = ["serde"] }
 serde_yaml = "0.9"
+uuid = { version = "1.0", features = ["v4", "serde"] }
 http-body-util = "0.1"
 
 [dev-dependencies]
