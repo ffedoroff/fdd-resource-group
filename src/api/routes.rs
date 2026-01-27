@@ -5,12 +5,18 @@ use sqlx::SqlitePool;
 /// Helper module for route definitions
 /// 
 /// To create protected routes with authentication, use this pattern in main.rs:
-/// ```rust
+/// ```rust,ignore
+/// use axum::{Router, routing::post, middleware};
+/// use resource_group::api::middleware::auth_middleware;
+/// 
+/// async fn create_type() {}
+/// 
+/// // In your main function:
 /// let protected = Router::new()
 ///     .route("/types", post(create_type))
 ///     .route_layer(middleware::from_fn_with_state(
 ///         app_state.db.clone(),
-///         api::middleware::auth_middleware,
+///         auth_middleware,
 ///     ));
 /// ```
 /// 

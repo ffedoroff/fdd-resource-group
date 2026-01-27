@@ -19,10 +19,15 @@ use crate::error::ProblemDetails;
 /// in RFC-9457 Problem Details format with field-level validation errors.
 /// 
 /// Usage:
-/// ```rust
-/// async fn create_handler(ValidatedJson(request): ValidatedJson<CreateRequest>) -> Result<Response> {
+/// ```rust,no_run
+/// use axum::response::Response;
+/// use resource_group::api::validation::ValidatedJson;
+/// 
+/// # struct CreateRequest;
+/// async fn create_handler(ValidatedJson(request): ValidatedJson<CreateRequest>) -> Result<Response, Response> {
 ///     // request is already validated and parsed
 ///     // ...
+///     Ok(Response::new(axum::body::Body::empty()))
 /// }
 /// ```
 #[derive(Debug, Clone, Copy, Default)]

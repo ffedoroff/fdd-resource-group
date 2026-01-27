@@ -8,7 +8,6 @@ use axum::{
     routing::get,
     Router,
 };
-use http_body_util::BodyExt;
 use tower::ServiceExt;
 use sqlx::SqlitePool;
 use chrono::Utc;
