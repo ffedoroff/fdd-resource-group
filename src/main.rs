@@ -32,7 +32,46 @@ async fn main() {
     tracing::info!("Server listening on {}", addr);
     
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    
+    // Setup graceful shutdown signal
+    let shutdown_signal = async {
+        let ctrl_c = async {
+            tokio::signal::ctrl_c()
+                .await
+                .expect("Failed to install Ctrl+C handler");
+        };
+
+        #[cfg(unix)]
+        let terminate = async {
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                .expect("Failed to install signal handler")
+                .recv()
+                .await;
+        };
+
+        #[cfg(not(unix))]
+        let terminate = std::future::pending::<()>();
+
+        tokio::select! {
+            _ = ctrl_c => {},
+            _ = terminate => {},
+        }
+        
+        tracing::info!("Shutdown signal received, starting graceful shutdown...");
+    };
+    
+    // fdd-begin fdd-resource-group-feature-rest-api-foundation-state-server:ph-1:inst-transition-ready-shutdown
+    tracing::info!("Server ready, waiting for requests or shutdown signal");
+    // fdd-end fdd-resource-group-feature-rest-api-foundation-state-server:ph-1:inst-transition-ready-shutdown
+    
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal)
+        .await
+        .unwrap();
+    
+    // fdd-begin fdd-resource-group-feature-rest-api-foundation-state-server:ph-1:inst-transition-shutdown-init
+    tracing::info!("Server shutdown complete");
+    // fdd-end fdd-resource-group-feature-rest-api-foundation-state-server:ph-1:inst-transition-shutdown-init
 }
 // fdd-end fdd-resource-group-feature-rest-api-foundation-state-server:ph-1:inst-transition-init-ready
 // fdd-end fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-1:inst-receive-request

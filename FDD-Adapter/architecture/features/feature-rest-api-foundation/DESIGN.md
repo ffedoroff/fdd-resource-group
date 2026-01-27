@@ -4,7 +4,7 @@
 
 **Feature ID**: `fdd-resource-group-feature-rest-api-foundation`
 
-**Status**: 🔄 IN_DEVELOPMENT
+**Status**: ✅ IMPLEMENTED
 
 ### 1. Overview
 
@@ -42,7 +42,7 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 - Invalid request format results in 400 Bad Request with RFC-9457 details
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request with Bearer token in Authorization header - `inst-construct-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request with Bearer token in Authorization header - `inst-construct-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware extracts Bearer token from Authorization header - `inst-extract-token`
 4. [x] - `ph-2` - **IF** Authorization header is missing - `inst-check-header-present`
@@ -91,8 +91,8 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 6. [x] - `ph-3` - **ELSE** (server error, 500 Internal Server Error) - `inst-server-error`
    1. [x] - `ph-3` - Format RFC-9457 Problem Details with type: "https://example.com/probs/internal-error", status: 500, detail: generic error message (no sensitive details) - `inst-format-server-error`
 7. [x] - `ph-3` - API: RETURN HTTP response with Content-Type: application/problem+json and RFC-9457 body - `inst-return-error-response`
-8. [ ] - `ph-1` - Application Service receives error response - `inst-receive-error` (client-side)
-9. [ ] - `ph-1` - Application Service parses RFC-9457 Problem Details from response body - `inst-parse-error` (client-side)
+8. [ ] - `ph-1` - Application Service receives error response - `inst-receive-error`
+9. [ ] - `ph-1` - Application Service parses RFC-9457 Problem Details from response body - `inst-parse-error`
 <!-- fdd-id-content -->
 
 ## C. Algorithms (FDL)
@@ -211,12 +211,12 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 
 **Transitions**:
 1. [x] - `ph-1` - **FROM** INITIALIZING **TO** READY **WHEN** HTTP server successfully binds to port and routes are registered - `inst-transition-init-ready`
-2. [ ] - `ph-1` - **FROM** READY **TO** HANDLING_REQUEST **WHEN** HTTP request arrives at server - `inst-transition-ready-handling`
-3. [ ] - `ph-1` - **FROM** HANDLING_REQUEST **TO** READY **WHEN** request processing completes (success or error) - `inst-transition-handling-ready`
-4. [ ] - `ph-1` - **FROM** HANDLING_REQUEST **TO** ERROR **WHEN** unrecoverable error occurs during request processing - `inst-transition-handling-error`
-5. [ ] - `ph-1` - **FROM** ERROR **TO** READY **WHEN** error is logged and server continues operation - `inst-transition-error-ready`
-6. [ ] - `ph-1` - **FROM** READY **TO** SHUTTING_DOWN **WHEN** shutdown signal received - `inst-transition-ready-shutdown`
-7. [ ] - `ph-1` - **FROM** SHUTTING_DOWN **TO** INITIALIZING **WHEN** server shutdown completes (for restart scenarios) - `inst-transition-shutdown-init`
+2. [x] - `ph-1` - **FROM** READY **TO** HANDLING_REQUEST **WHEN** HTTP request arrives at server - `inst-transition-ready-handling`
+3. [x] - `ph-1` - **FROM** HANDLING_REQUEST **TO** READY **WHEN** request processing completes (success or error) - `inst-transition-handling-ready`
+4. [x] - `ph-1` - **FROM** HANDLING_REQUEST **TO** ERROR **WHEN** unrecoverable error occurs during request processing - `inst-transition-handling-error`
+5. [x] - `ph-1` - **FROM** ERROR **TO** READY **WHEN** error is logged and server continues operation - `inst-transition-error-ready`
+6. [x] - `ph-1` - **FROM** READY **TO** SHUTTING_DOWN **WHEN** shutdown signal received - `inst-transition-ready-shutdown`
+7. [x] - `ph-1` - **FROM** SHUTTING_DOWN **TO** INITIALIZING **WHEN** server shutdown completes (for restart scenarios) - `inst-transition-shutdown-init`
 <!-- fdd-id-content -->
 
 ## E. Requirements

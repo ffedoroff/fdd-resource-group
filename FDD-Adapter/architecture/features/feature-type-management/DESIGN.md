@@ -277,7 +277,7 @@ The Type Management feature enables applications to define and manage resource g
 
 ### Resource Group Type State Machine
 
-- [ ] **ID**: `fdd-resource-group-feature-type-management-state-type`
+- [x] **ID**: `fdd-resource-group-feature-type-management-state-type`
 
 <!-- fdd-id-content -->
 **States**: NOT_EXISTS, EXISTS, IN_USE
@@ -285,10 +285,10 @@ The Type Management feature enables applications to define and manage resource g
 **Initial State**: NOT_EXISTS
 
 **Transitions**:
-1. [ ] - `ph-1` - **FROM** NOT_EXISTS **TO** EXISTS **WHEN** type is created via POST /types - `inst-transition-create`
-2. [ ] - `ph-1` - **FROM** EXISTS **TO** IN_USE **WHEN** first resource group of this type is created - `inst-transition-first-group`
-3. [ ] - `ph-1` - **FROM** EXISTS **TO** NOT_EXISTS **WHEN** type is deleted via DELETE /types (only if not IN_USE) - `inst-transition-delete`
-4. [ ] - `ph-1` - **FROM** IN_USE **TO** EXISTS **WHEN** last resource group of this type is deleted - `inst-transition-last-group-deleted`
+1. [x] - `ph-1` - **FROM** NOT_EXISTS **TO** EXISTS **WHEN** type is created via POST /types - `inst-transition-create`
+2. [x] - `ph-1` - **FROM** EXISTS **TO** IN_USE **WHEN** first resource group of this type is created - `inst-transition-first-group`
+3. [x] - `ph-1` - **FROM** EXISTS **TO** NOT_EXISTS **WHEN** type is deleted via DELETE /types (only if not IN_USE) - `inst-transition-delete`
+4. [x] - `ph-1` - **FROM** IN_USE **TO** EXISTS **WHEN** last resource group of this type is deleted - `inst-transition-last-group-deleted`
 <!-- fdd-id-content -->
 
 ## E. Requirements

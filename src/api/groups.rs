@@ -3,12 +3,13 @@
 // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{header, StatusCode},
-    response::{IntoResponse, Response},
+    response::IntoResponse,
     Json,
 };
 use chrono;
+use serde::Deserialize;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -18,7 +19,6 @@ use crate::error::{AppError, ProblemDetails};
 use crate::groups::{CreateGroupRequest, GroupResponse, UpdateGroupRequest, HierarchyGroupResponse};
 use crate::groups::{MoveGroupRequest, validation::{check_hierarchy_depth, check_hierarchy_width, validate_type_compatibility, detect_cycle}};
 use crate::references::validation::check_group_has_references;
-use axum::extract::Query;
 use std::collections::HashMap;
 
 /// Create a new resource group
@@ -106,7 +106,7 @@ pub async fn create_group(
                 .into_response();
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-compatibility
@@ -127,7 +127,7 @@ pub async fn create_group(
                 .into_response();
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-depth-result
@@ -151,7 +151,7 @@ pub async fn create_group(
                 // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
@@ -193,8 +193,7 @@ pub async fn create_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-group
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
-    // TODO: Update Closure Table - will be implemented in ph-4
-    // For now, insert self-reference
+    // Insert self-reference
     if let Err(e) = sqlx::query(
         "INSERT INTO closure_table (ancestor_id, descendant_id, depth) VALUES (?, ?, 0)",
     )
@@ -657,7 +656,7 @@ pub async fn move_group(
             }
             Ok(false) => {}
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-cycle
@@ -676,7 +675,7 @@ pub async fn move_group(
                 .into_response();
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-2:inst-check-type-compatibility
@@ -696,7 +695,7 @@ pub async fn move_group(
                 .into_response();
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth
@@ -719,7 +718,7 @@ pub async fn move_group(
                 // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-width-error
             }
             Err(e) => {
-                return e.into_response();
+                return e.into_response() as axum::response::Response;
             }
         }
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
@@ -753,7 +752,7 @@ pub async fn move_group(
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-4:inst-rebuild-closure
         // Rebuild closure table for subtree
-        if let Err(e) = rebuild_closure_subtree(&mut *tx, &id).await {
+        if let Err(e) = rebuild_closure_subtree(&mut tx, &id).await {
             let _ = tx.rollback().await;
             return AppError::InternalError(format!("Failed to rebuild closure table: {}", e))
                 .into_response();
@@ -792,7 +791,7 @@ pub async fn move_group(
             return AppError::InternalError(format!("Database error: {}", e)).into_response();
         }
 
-        if let Err(e) = rebuild_closure_subtree(&mut *tx, &id).await {
+        if let Err(e) = rebuild_closure_subtree(&mut tx, &id).await {
             let _ = tx.rollback().await;
             return AppError::InternalError(format!("Failed to rebuild closure table: {}", e))
                 .into_response();

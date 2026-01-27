@@ -12,8 +12,7 @@ use sqlx::SqlitePool;
 use chrono::Utc;
 use resource_group::api::middleware::auth_middleware;
 use sha2::{Digest, Sha256};
-use sqlx::SqlitePool;
-use axum::ServiceExt;
+use tower::util::ServiceExt;
 
 async fn setup_test_db() -> SqlitePool {
     let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
@@ -44,7 +43,7 @@ async fn test_handler() -> impl IntoResponse {
 async fn test_auth_middleware_missing_header() {
     let db = setup_test_db().await;
 
-    let app = Router::new()
+    let app: Router<SqlitePool> = Router::new()
         .route("/test", get(test_handler))
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
