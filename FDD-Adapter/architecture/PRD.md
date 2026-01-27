@@ -35,6 +35,10 @@ The system solves the problem of organizing resources into multi-level hierarchi
 
 ## B. Actors
 
+### Human Actors
+
+<!-- No human actors in this system -->
+
 ### System Actors
 
 #### Application Service

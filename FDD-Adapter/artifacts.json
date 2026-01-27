@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "artifacts": [
+    {
+      "kind": "PRD",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/PRD.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "DESIGN",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "ADR",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/ADR",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURES",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/FEATURES.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURE",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/feature-rest-api-foundation/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURE",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/feature-type-management/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURE",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/feature-group-management/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURE",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/feature-hierarchy-queries/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    },
+    {
+      "kind": "FEATURE",
+      "system": "resource-group",
+      "path": "FDD-Adapter/architecture/features/feature-reference-management/DESIGN.md",
+      "format": "FDD",
+      "traceability_enabled": true
+    }
+  ]
+}
