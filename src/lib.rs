@@ -1,10 +1,13 @@
 pub mod api;
+pub mod domain;
 pub mod error;
+pub mod types;
 
 use axum::{
     http::StatusCode,
+    middleware,
     response::IntoResponse,
-    routing::get,
+    routing::{delete, get, patch, post},
     Router,
 };
 use sqlx::SqlitePool;
@@ -23,8 +26,22 @@ pub fn create_app(db: SqlitePool) -> Router {
         .route("/health", get(health_check))
         .route("/openapi.yaml", get(api::openapi::get_openapi_spec));
 
+    // Protected routes (authentication required)
+    let protected_routes = Router::new()
+        .route("/types", post(api::types::create_type))
+        .route("/types", get(api::types::list_types))
+        .route("/types/:code", get(api::types::get_type))
+        .route("/types/:code", patch(api::types::update_type))
+        .route("/types/:code", delete(api::types::delete_type))
+        .route_layer(middleware::from_fn_with_state(
+            app_state.db.clone(),
+            api::middleware::auth_middleware,
+        ))
+        .with_state(app_state.db.clone());
+
     Router::new()
         .merge(public_routes)
+        .merge(protected_routes)
         .with_state(app_state)
 }
 

@@ -146,7 +146,7 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 
 ### Validate Request Body
 
-- [ ] **ID**: `fdd-resource-group-feature-rest-api-foundation-algo-validate-request`
+- [x] **ID**: `fdd-resource-group-feature-rest-api-foundation-algo-validate-request`
 
 <!-- fdd-id-content -->
 **Input**: HTTP request body (JSON), expected schema
@@ -154,15 +154,15 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 **Output**: Validated and parsed request data, or validation error
 
 **Steps**:
-1. [ ] - `ph-1` - Parse JSON from request body - `inst-parse-json`
-2. [ ] - `ph-1` - **IF** JSON parsing fails - `inst-check-parse-error`
-   1. [ ] - `ph-3` - **RETURN** error: RFC-9457 Problem Details (type: "https://example.com/probs/invalid-json", status: 400, detail: "Invalid JSON format") - `inst-return-json-error`
-3. [ ] - `ph-1` - Validate JSON structure matches expected schema - `inst-validate-schema`
-4. [ ] - `ph-1` - **IF** schema validation fails - `inst-check-schema-error`
-   1. [ ] - `ph-3` - Collect all validation errors - `inst-collect-errors`
-   2. [ ] - `ph-3` - Format RFC-9457 Problem Details with validation errors in extensions field - `inst-format-validation-errors`
-   3. [ ] - `ph-3` - **RETURN** error: RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", status: 400) - `inst-return-validation-error`
-5. [ ] - `ph-1` - **RETURN** validated request data - `inst-return-valid-data`
+1. [x] - `ph-1` - Parse JSON from request body - `inst-parse-json`
+2. [x] - `ph-1` - **IF** JSON parsing fails - `inst-check-parse-error`
+   1. [x] - `ph-3` - **RETURN** error: RFC-9457 Problem Details (type: "https://example.com/probs/invalid-json", status: 400, detail: "Invalid JSON format") - `inst-return-json-error`
+3. [x] - `ph-1` - Validate JSON structure matches expected schema - `inst-validate-schema`
+4. [x] - `ph-1` - **IF** schema validation fails - `inst-check-schema-error`
+   1. [x] - `ph-3` - Collect all validation errors - `inst-collect-errors`
+   2. [x] - `ph-3` - Format RFC-9457 Problem Details with validation errors in extensions field - `inst-format-validation-errors`
+   3. [x] - `ph-3` - **RETURN** error: RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", status: 400) - `inst-return-validation-error`
+5. [x] - `ph-1` - **RETURN** validated request data - `inst-return-valid-data`
 <!-- fdd-id-content -->
 
 ### Generate OpenAPI Specification
@@ -343,21 +343,22 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 
 ### Request Validation
 
-- [ ] **ID**: `fdd-resource-group-feature-rest-api-foundation-req-request-validation`
+- [x] **ID**: `fdd-resource-group-feature-rest-api-foundation-req-request-validation`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL validate all incoming request bodies against expected JSON schemas. Validation failures SHALL return 400 Bad Request with RFC-9457 Problem Details including field-level validation errors. The system SHALL parse JSON request bodies and validate required fields, data types, and constraints.
 
 **Implementation details**:
-- API: Request validation middleware runs after authentication. Parses JSON from request body (Content-Type: application/json). Returns 400 Bad Request with RFC-9457 Problem Details (Content-Type: application/problem+json) if JSON parsing fails or schema validation fails. Field-level validation errors included in RFC-9457 extensions field (e.g., "errors": [{"field": "name", "message": "required"}])
-- DB: Request validation does not access database. Validation is performed against JSON schema definitions and does not require database queries. Database validation (e.g., uniqueness checks) occurs in downstream handlers after request validation passes
-- Request validation middleware runs after authentication
-- JSON parsing with error handling for malformed JSON
-- Schema validation using serde or custom validators
-- Field-level validation errors included in RFC-9457 extensions field
-- Validation errors return 400 Bad Request with detailed error information
+- API: Request validation extractor (`ValidatedJson<T>`) validates incoming request bodies. Parses JSON from request body (Content-Type: application/json). Returns 400 Bad Request with RFC-9457 Problem Details (Content-Type: application/problem+json) if JSON parsing fails or schema validation fails. Field-level validation errors included in RFC-9457 extensions field (e.g., "errors": [{"field": "name", "message": "missing field `name`"}]). ValidatedJson extractor can be used in handlers like `axum::extract::Json<T>` but provides RFC-9457 error responses
+- DB: Request validation does not access database. Validation is performed against JSON schema definitions using serde deserialization and does not require database queries. Database validation (e.g., uniqueness checks) occurs in downstream handlers after request validation passes
+- Request validation extractor validates JSON structure during deserialization
+- JSON parsing with error handling for malformed JSON (returns RFC-9457 with type "https://example.com/probs/invalid-json")
+- Schema validation using serde DeserializeOwned trait
+- Field-level validation errors extracted from serde error messages and included in RFC-9457 extensions field
+- Validation errors return 400 Bad Request with detailed error information in RFC-9457 format
+- Content-Type validation ensures request body is application/json
 
 **References**:
 - [Validate Request Body](#validate-request-body)
@@ -366,5 +367,5 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 - `fdd-resource-group-feature-rest-api-foundation-algo-validate-request`
 
 **Phases**:
-- [ ] `ph-1`: JSON parsing, schema validation, error collection and formatting
+- [x] `ph-1`: JSON parsing, schema validation, error collection and formatting
 <!-- fdd-id-content -->
