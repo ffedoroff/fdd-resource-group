@@ -2,6 +2,7 @@ pub mod api;
 pub mod domain;
 pub mod error;
 pub mod groups;
+pub mod references;
 pub mod types;
 
 use axum::{
@@ -41,6 +42,9 @@ pub fn create_app(db: SqlitePool) -> Router {
         .route("/groups/:id/move", post(api::groups::move_group))
         .route("/groups/:id/ancestors", get(api::groups::query_ancestors))
         .route("/groups/:id/descendants", get(api::groups::query_descendants))
+        .route("/groups/:id/references", post(api::references::create_reference))
+        .route("/groups/:id/references", get(api::references::list_references))
+        .route("/groups/:id/references/:reference_id", delete(api::references::delete_reference))
         .route_layer(middleware::from_fn_with_state(
             app_state.db.clone(),
             api::middleware::auth_middleware,

@@ -4,7 +4,7 @@
 
 **Feature ID**: `fdd-resource-group-feature-reference-management`
 
-**Status**: NOT_STARTED
+**Status**: IMPLEMENTED
 
 ### 1. Overview
 
@@ -27,7 +27,7 @@ The Reference Management feature enables applications to link resource groups to
 
 ### Application Service Creates Reference
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-flow-create-reference`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-flow-create-reference`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -42,35 +42,35 @@ The Reference Management feature enables applications to link resource groups to
 - Invalid external_resource_id or external_resource_type results in 400 Bad Request
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /groups/{id}/references with JSON body (external_resource_id, external_resource_type) - `inst-construct-create-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts group ID from path parameter and JSON body - `inst-extract-params`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
-6. [ ] - `ph-1` - **IF** group not found - `inst-check-found`
-   1. [ ] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-group-found`
-   1. [ ] - `ph-1` - Validate external_resource_id is not empty - `inst-validate-resource-id`
-   2. [ ] - `ph-1` - **IF** external_resource_id is empty - `inst-check-resource-id`
-      1. [ ] - `ph-2` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "external_resource_id is required") - `inst-return-resource-id-error`
-   3. [ ] - `ph-1` - **ELSE** - `inst-resource-id-valid`
-      1. [ ] - `ph-1` - Validate external_resource_type is not empty - `inst-validate-resource-type`
-      2. [ ] - `ph-1` - **IF** external_resource_type is empty - `inst-check-resource-type`
-         1. [ ] - `ph-2` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "external_resource_type is required") - `inst-return-resource-type-error`
-      3. [ ] - `ph-1` - **ELSE** - `inst-resource-type-valid`
-         1. [ ] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE group_id = ? AND external_resource_id = ? AND external_resource_type = ? - `inst-db-check-duplicate`
-         2. [ ] - `ph-1` - **IF** reference already exists - `inst-check-duplicate`
-            1. [ ] - `ph-2` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/reference-already-exists", detail: "Reference already exists for this group and external resource") - `inst-return-duplicate-error`
-         3. [ ] - `ph-1` - **ELSE** - `inst-no-duplicate`
-            1. [ ] - `ph-1` - Generate UUID for new reference - `inst-generate-id`
-            2. [ ] - `ph-1` - DB: INSERT INTO resource_group_references (id, group_id, external_resource_id, external_resource_type, created_at) VALUES (?, ?, ?, ?, NOW()) - `inst-db-insert-reference`
-            3. [ ] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE id = ? - `inst-db-select-created`
-            4. [ ] - `ph-1` - API: RETURN 201 Created with Location header /groups/{id}/references/{reference_id} and JSON body with reference data - `inst-return-created`
+1. [x] - `ph-1` - Application Service constructs HTTP request: POST /groups/{id}/references with JSON body (external_resource_id, external_resource_type) - `inst-construct-create-request`
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts group ID from path parameter and JSON body - `inst-extract-params`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
+6. [x] - `ph-1` - **IF** group not found - `inst-check-found`
+   1. [x] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-group-found`
+   1. [x] - `ph-1` - Validate external_resource_id is not empty - `inst-validate-resource-id`
+   2. [x] - `ph-1` - **IF** external_resource_id is empty - `inst-check-resource-id`
+      1. [x] - `ph-2` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "external_resource_id is required") - `inst-return-resource-id-error`
+   3. [x] - `ph-1` - **ELSE** - `inst-resource-id-valid`
+      1. [x] - `ph-1` - Validate external_resource_type is not empty - `inst-validate-resource-type`
+      2. [x] - `ph-1` - **IF** external_resource_type is empty - `inst-check-resource-type`
+         1. [x] - `ph-2` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (detail: "external_resource_type is required") - `inst-return-resource-type-error`
+      3. [x] - `ph-1` - **ELSE** - `inst-resource-type-valid`
+         1. [x] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE group_id = ? AND external_resource_id = ? AND external_resource_type = ? - `inst-db-check-duplicate`
+         2. [x] - `ph-1` - **IF** reference already exists - `inst-check-duplicate`
+            1. [x] - `ph-2` - API: RETURN 409 Conflict with RFC-9457 Problem Details (type: "https://example.com/probs/reference-already-exists", detail: "Reference already exists for this group and external resource") - `inst-return-duplicate-error`
+         3. [x] - `ph-1` - **ELSE** - `inst-no-duplicate`
+            1. [x] - `ph-1` - Generate UUID for new reference - `inst-generate-id`
+            2. [x] - `ph-1` - DB: INSERT INTO resource_group_references (id, group_id, external_resource_id, external_resource_type, created_at) VALUES (?, ?, ?, ?, NOW()) - `inst-db-insert-reference`
+            3. [x] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE id = ? - `inst-db-select-created`
+            4. [x] - `ph-1` - API: RETURN 201 Created with Location header /groups/{id}/references/{reference_id} and JSON body with reference data - `inst-return-created`
 <!-- fdd-id-content -->
 
 ### Application Service Lists References
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-flow-list-references`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-flow-list-references`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -84,21 +84,21 @@ The Reference Management feature enables applications to link resource groups to
 - Group ID not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /groups/{id}/references - `inst-construct-list-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts group ID from path parameter - `inst-extract-id`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
-6. [ ] - `ph-1` - **IF** group not found - `inst-check-found`
-   1. [ ] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-group-found`
-   1. [ ] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE group_id = ? ORDER BY created_at DESC - `inst-db-select-references`
-   2. [ ] - `ph-1` - API: RETURN 200 OK with JSON body containing array of reference data - `inst-return-references`
+1. [x] - `ph-1` - Application Service constructs HTTP request: GET /groups/{id}/references - `inst-construct-list-request`
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts group ID from path parameter - `inst-extract-id`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
+6. [x] - `ph-1` - **IF** group not found - `inst-check-found`
+   1. [x] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-group-found`
+   1. [x] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE group_id = ? ORDER BY created_at DESC - `inst-db-select-references`
+   2. [x] - `ph-1` - API: RETURN 200 OK with JSON body containing array of reference data - `inst-return-references`
 <!-- fdd-id-content -->
 
 ### Application Service Deletes Reference
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-flow-delete-reference`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-flow-delete-reference`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -112,25 +112,25 @@ The Reference Management feature enables applications to link resource groups to
 - Reference ID not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /groups/{id}/references/{reference_id} - `inst-construct-delete-request`
-2. [ ] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [ ] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [ ] - `ph-1` - Route handler extracts group ID and reference ID from path parameters - `inst-extract-params`
-5. [ ] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
-6. [ ] - `ph-1` - **IF** group not found - `inst-check-group-found`
-   1. [ ] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-group-not-found`
-7. [ ] - `ph-1` - **ELSE** - `inst-group-found`
-   1. [ ] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE id = ? AND group_id = ? - `inst-db-select-reference`
-   2. [ ] - `ph-1` - **IF** reference not found - `inst-check-reference-found`
-      1. [ ] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Reference not found: {reference_id}") - `inst-return-reference-not-found`
-   3. [ ] - `ph-1` - **ELSE** - `inst-reference-found`
-      1. [ ] - `ph-1` - DB: DELETE FROM resource_group_references WHERE id = ? - `inst-db-delete-reference`
-      2. [ ] - `ph-1` - API: RETURN 204 No Content - `inst-return-deleted`
+1. [x] - `ph-1` - Application Service constructs HTTP request: DELETE /groups/{id}/references/{reference_id} - `inst-construct-delete-request`
+2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+4. [x] - `ph-1` - Route handler extracts group ID and reference ID from path parameters - `inst-extract-params`
+5. [x] - `ph-1` - DB: SELECT * FROM resource_groups WHERE id = ? - `inst-db-select-group`
+6. [x] - `ph-1` - **IF** group not found - `inst-check-group-found`
+   1. [x] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Group not found: {id}") - `inst-return-group-not-found`
+7. [x] - `ph-1` - **ELSE** - `inst-group-found`
+   1. [x] - `ph-1` - DB: SELECT * FROM resource_group_references WHERE id = ? AND group_id = ? - `inst-db-select-reference`
+   2. [x] - `ph-1` - **IF** reference not found - `inst-check-reference-found`
+      1. [x] - `ph-2` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Reference not found: {reference_id}") - `inst-return-reference-not-found`
+   3. [x] - `ph-1` - **ELSE** - `inst-reference-found`
+      1. [x] - `ph-1` - DB: DELETE FROM resource_group_references WHERE id = ? - `inst-db-delete-reference`
+      2. [x] - `ph-1` - API: RETURN 204 No Content - `inst-return-deleted`
 <!-- fdd-id-content -->
 
 ### Application Service Checks References Before Deletion
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-flow-check-references-before-deletion`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-flow-check-references-before-deletion`
 
 <!-- fdd-id-content -->
 **Actor**: `fdd-resource-group-actor-application-service`
@@ -143,19 +143,19 @@ The Reference Management feature enables applications to link resource groups to
 - Group has active references results in 409 Conflict (handled by group-management feature)
 
 **Steps**:
-1. [ ] - `ph-2` - Group Management feature calls reference check before deletion - `inst-group-deletion-initiated`
-2. [ ] - `ph-2` - DB: SELECT COUNT(*) FROM resource_group_references WHERE group_id = ? - `inst-db-count-references`
-3. [ ] - `ph-2` - **IF** count > 0 - `inst-check-references-exist`
-   1. [ ] - `ph-2` - **RETURN** error: group has active references - `inst-return-has-references`
-4. [ ] - `ph-2` - **ELSE** - `inst-no-references`
-   1. [ ] - `ph-2` - **RETURN** success: no references, deletion allowed - `inst-return-no-references`
+1. [x] - `ph-2` - Group Management feature calls reference check before deletion - `inst-group-deletion-initiated`
+2. [x] - `ph-2` - DB: SELECT COUNT(*) FROM resource_group_references WHERE group_id = ? - `inst-db-count-references`
+3. [x] - `ph-2` - **IF** count > 0 - `inst-check-references-exist`
+   1. [x] - `ph-2` - **RETURN** error: group has active references - `inst-return-has-references`
+4. [x] - `ph-2` - **ELSE** - `inst-no-references`
+   1. [x] - `ph-2` - **RETURN** success: no references, deletion allowed - `inst-return-no-references`
 <!-- fdd-id-content -->
 
 ## C. Algorithms (FDL)
 
 ### Check Group Has References
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-algo-check-has-references`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-algo-check-has-references`
 
 <!-- fdd-id-content -->
 **Input**: Group ID
@@ -163,18 +163,18 @@ The Reference Management feature enables applications to link resource groups to
 **Output**: Boolean (true if group has references, false otherwise)
 
 **Steps**:
-1. [ ] - `ph-2` - DB: SELECT COUNT(*) FROM resource_group_references WHERE group_id = ? - `inst-db-count-references`
-2. [ ] - `ph-2` - **IF** count > 0 - `inst-check-count`
-   1. [ ] - `ph-2` - **RETURN** true - `inst-return-has-references`
-3. [ ] - `ph-2` - **ELSE** - `inst-no-references`
-   1. [ ] - `ph-2` - **RETURN** false - `inst-return-no-references`
+1. [x] - `ph-2` - DB: SELECT COUNT(*) FROM resource_group_references WHERE group_id = ? - `inst-db-count-references`
+2. [x] - `ph-2` - **IF** count > 0 - `inst-check-count`
+   1. [x] - `ph-2` - **RETURN** true - `inst-return-has-references`
+3. [x] - `ph-2` - **ELSE** - `inst-no-references`
+   1. [x] - `ph-2` - **RETURN** false - `inst-return-no-references`
 <!-- fdd-id-content -->
 
 ## D. States (FDL)
 
 ### Reference State Machine
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-state-reference`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-state-reference`
 
 <!-- fdd-id-content -->
 **States**: NOT_EXISTS, EXISTS, DELETED
@@ -182,13 +182,13 @@ The Reference Management feature enables applications to link resource groups to
 **Initial State**: NOT_EXISTS
 
 **Transitions**:
-1. [ ] - `ph-1` - **FROM** NOT_EXISTS **TO** EXISTS **WHEN** reference is created via POST /groups/{id}/references - `inst-transition-create`
-2. [ ] - `ph-1` - **FROM** EXISTS **TO** DELETED **WHEN** reference is deleted via DELETE /groups/{id}/references/{reference_id} - `inst-transition-delete`
+1. [x] - `ph-1` - **FROM** NOT_EXISTS **TO** EXISTS **WHEN** reference is created via POST /groups/{id}/references - `inst-transition-create`
+2. [x] - `ph-1` - **FROM** EXISTS **TO** DELETED **WHEN** reference is deleted via DELETE /groups/{id}/references/{reference_id} - `inst-transition-delete`
 <!-- fdd-id-content -->
 
 ### Group Reference State
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-state-group-references`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-state-group-references`
 
 <!-- fdd-id-content -->
 **States**: NO_REFERENCES, HAS_REFERENCES
@@ -196,18 +196,18 @@ The Reference Management feature enables applications to link resource groups to
 **Initial State**: NO_REFERENCES
 
 **Transitions**:
-1. [ ] - `ph-1` - **FROM** NO_REFERENCES **TO** HAS_REFERENCES **WHEN** first reference is created for group - `inst-transition-first-reference`
-2. [ ] - `ph-1` - **FROM** HAS_REFERENCES **TO** NO_REFERENCES **WHEN** last reference is deleted for group - `inst-transition-last-reference-deleted`
+1. [x] - `ph-1` - **FROM** NO_REFERENCES **TO** HAS_REFERENCES **WHEN** first reference is created for group - `inst-transition-first-reference`
+2. [x] - `ph-1` - **FROM** HAS_REFERENCES **TO** NO_REFERENCES **WHEN** last reference is deleted for group - `inst-transition-last-reference-deleted`
 <!-- fdd-id-content -->
 
 ## E. Requirements
 
 ### Create Reference
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-req-create-reference`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-req-create-reference`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to create a reference linking a resource group to an external resource. The endpoint SHALL validate that the group exists. The endpoint SHALL prevent duplicate references (same group_id, external_resource_id, external_resource_type). The endpoint SHALL return 201 Created with Location header on success, or 400/404/409 with RFC-9457 Problem Details on error.
 
@@ -222,16 +222,16 @@ The Reference Management feature enables applications to link resource groups to
 - `fdd-resource-group-feature-reference-management-flow-create-reference`
 
 **Phases**:
-- [ ] `ph-1`: POST /groups/{id}/references endpoint implementation, database insert, duplicate check
-- [ ] `ph-2`: Authentication middleware integration, error handling
+- [x] `ph-1`: POST /groups/{id}/references endpoint implementation, database insert, duplicate check
+- [x] `ph-2`: Authentication middleware integration, error handling
 <!-- fdd-id-content -->
 
 ### List References
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-req-list-references`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-req-list-references`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to list all references for a resource group. The endpoint SHALL return 200 OK with list of references on success, or 404 Not Found with RFC-9457 Problem Details if group does not exist.
 
@@ -246,16 +246,16 @@ The Reference Management feature enables applications to link resource groups to
 - `fdd-resource-group-feature-reference-management-flow-list-references`
 
 **Phases**:
-- [ ] `ph-1`: GET /groups/{id}/references endpoint implementation, database select
-- [ ] `ph-2`: Authentication middleware integration
+- [x] `ph-1`: GET /groups/{id}/references endpoint implementation, database select
+- [x] `ph-2`: Authentication middleware integration
 <!-- fdd-id-content -->
 
 ### Delete Reference
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-req-delete-reference`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-req-delete-reference`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL provide an endpoint to delete a reference. The endpoint SHALL validate that both the group and reference exist. The endpoint SHALL return 204 No Content on success, or 404 Not Found with RFC-9457 Problem Details if group or reference does not exist.
 
@@ -270,16 +270,16 @@ The Reference Management feature enables applications to link resource groups to
 - `fdd-resource-group-feature-reference-management-flow-delete-reference`
 
 **Phases**:
-- [ ] `ph-1`: DELETE /groups/{id}/references/{reference_id} endpoint implementation, database delete
-- [ ] `ph-2`: Authentication middleware integration
+- [x] `ph-1`: DELETE /groups/{id}/references/{reference_id} endpoint implementation, database delete
+- [x] `ph-2`: Authentication middleware integration
 <!-- fdd-id-content -->
 
 ### Prevent Group Deletion with Active References
 
-- [ ] **ID**: `fdd-resource-group-feature-reference-management-req-prevent-deletion-with-references`
+- [x] **ID**: `fdd-resource-group-feature-reference-management-req-prevent-deletion-with-references`
 
 <!-- fdd-id-content -->
-**Status**: ⏳ NOT_STARTED
+**Status**: ✅ IMPLEMENTED
 
 **Description**: The system SHALL prevent deletion of resource groups that have active references. The group-management feature SHALL check for active references before allowing deletion. The system SHALL return 409 Conflict with RFC-9457 Problem Details when attempting to delete a group with active references.
 
@@ -297,6 +297,6 @@ The Reference Management feature enables applications to link resource groups to
 - `fdd-resource-group-feature-reference-management-algo-check-has-references`
 
 **Phases**:
-- [ ] `ph-1`: Reference check algorithm implementation (SELECT COUNT query)
-- [ ] `ph-2`: Reference check integration with group-management deletion endpoint
+- [x] `ph-1`: Reference check algorithm implementation (SELECT COUNT query)
+- [x] `ph-2`: Reference check integration with group-management deletion endpoint
 <!-- fdd-id-content -->

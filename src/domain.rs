@@ -67,3 +67,31 @@ impl ResourceGroup {
         }
     }
 }
+
+/// Resource Group Reference domain entity
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceGroupReference {
+    pub id: String,
+    pub group_id: String,
+    pub external_resource_id: String,
+    pub external_resource_type: String,
+    pub created_at: DateTime<Utc>,
+}
+
+impl ResourceGroupReference {
+    /// Create a new ResourceGroupReference
+    pub fn new(
+        id: String,
+        group_id: String,
+        external_resource_id: String,
+        external_resource_type: String,
+    ) -> Self {
+        Self {
+            id,
+            group_id,
+            external_resource_id,
+            external_resource_type,
+            created_at: Utc::now(),
+        }
+    }
+}

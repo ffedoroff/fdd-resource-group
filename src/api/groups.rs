@@ -17,6 +17,7 @@ use crate::domain::ResourceGroup;
 use crate::error::{AppError, ProblemDetails};
 use crate::groups::{CreateGroupRequest, GroupResponse, UpdateGroupRequest, HierarchyGroupResponse};
 use crate::groups::{MoveGroupRequest, validation::{check_hierarchy_depth, check_hierarchy_width, validate_type_compatibility, detect_cycle}};
+use crate::references::validation::check_group_has_references;
 use axum::extract::Query;
 use std::collections::HashMap;
 
@@ -502,10 +503,28 @@ pub async fn delete_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-children
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-references
-    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-references-exist
-    // Note: Reference check will be implemented when reference-management feature is added
-    // For now, skip this check
-    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-references-exist
+    // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-db-count-references
+    // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-check-references-exist
+    match check_group_has_references(&db, &id).await {
+        Ok(true) => {
+            // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-return-has-references
+            return ProblemDetails::new(
+                "https://example.com/probs/group-has-references".to_string(),
+                "Conflict".to_string(),
+                StatusCode::CONFLICT,
+                format!("Cannot delete group: has active references"),
+            )
+            .with_instance(format!("/groups/{}", id))
+            .into_response();
+            // fdd-end fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-return-has-references
+        }
+        Ok(false) => {}
+        Err(e) => {
+            return AppError::InternalError(format!("Database error checking references: {}", e)).into_response();
+        }
+    }
+    // fdd-end fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-check-references-exist
+    // fdd-end fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-db-count-references
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-references
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-begin-transaction
