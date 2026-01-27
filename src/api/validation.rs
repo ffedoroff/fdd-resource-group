@@ -159,6 +159,7 @@ mod tests {
     use serde::Deserialize;
 
     #[derive(Deserialize, Debug)]
+    #[allow(dead_code)]
     struct TestRequest {
         name: String,
         age: u32,
@@ -171,7 +172,7 @@ mod tests {
             "age": 30
         });
         
-        let bytes = serde_json::to_vec(&json).unwrap();
+        let _bytes = serde_json::to_vec(&json).unwrap();
         // Note: Full integration test would require setting up request parts
         // This is a unit test to verify the logic structure
     }

@@ -1,12 +1,9 @@
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-1:inst-process-handler
 // Integration tests for REST API foundation endpoints
-use axum::{
-    body::Body,
-    http::{Request, StatusCode},
-};
+use axum::{body::Body, http::{Request, StatusCode}};
+use tower::ServiceExt;
 use resource_group::api::openapi;
 use sqlx::SqlitePool;
-use axum::ServiceExt;
 
 // Helper to create test app
 async fn create_test_app() -> axum::Router {
@@ -26,36 +23,30 @@ async fn create_test_app() -> axum::Router {
 async fn test_health_check() {
     let app = create_test_app().await;
 
-    let response = app
-        .oneshot(
-            Request::builder()
-                .uri("/health")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
+    let req = Request::builder()
+        .method("GET")
+        .uri("/health")
+        .body(Body::empty())
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::OK);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
 }
 
 #[tokio::test]
 async fn test_openapi_endpoint() {
     let app = create_test_app().await;
 
-    let response = app
-        .oneshot(
-            Request::builder()
-                .uri("/openapi.yaml")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
+    let req = Request::builder()
+        .method("GET")
+        .uri("/openapi.yaml")
+        .body(Body::empty())
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::OK);
-
-    let headers = response.headers();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    
+    let headers = resp.headers();
     assert_eq!(
         headers.get("content-type"),
         Some(&axum::http::HeaderValue::from_static("application/yaml"))

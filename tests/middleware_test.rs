@@ -2,17 +2,18 @@
 // Tests for authentication middleware
 use axum::{
     body::Body,
-    http::{header::AUTHORIZATION, Request, StatusCode},
+    http::{Request, StatusCode},
     middleware,
     response::IntoResponse,
     routing::get,
     Router,
 };
+use http_body_util::BodyExt;
+use tower::ServiceExt;
 use sqlx::SqlitePool;
 use chrono::Utc;
 use resource_group::api::middleware::auth_middleware;
 use sha2::{Digest, Sha256};
-use tower::util::ServiceExt;
 
 async fn setup_test_db() -> SqlitePool {
     let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
@@ -43,18 +44,19 @@ async fn test_handler() -> impl IntoResponse {
 async fn test_auth_middleware_missing_header() {
     let db = setup_test_db().await;
 
-    let app: Router<SqlitePool> = Router::new()
+    let app = Router::new()
         .route("/test", get(test_handler))
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -66,14 +68,15 @@ async fn test_auth_middleware_invalid_format() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, "InvalidFormat token123")
+        .header("Authorization", "InvalidFormat token123")
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -85,14 +88,15 @@ async fn test_auth_middleware_empty_token() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, "Bearer ")
+        .header("Authorization", "Bearer ")
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -104,14 +108,15 @@ async fn test_auth_middleware_token_not_found() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, "Bearer nonexistent-token")
+        .header("Authorization", "Bearer nonexistent-token")
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -131,14 +136,15 @@ async fn test_auth_middleware_valid_token() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, format!("Bearer {}", token))
+        .header("Authorization", format!("Bearer {}", token))
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
 }
 
 #[tokio::test]
@@ -150,9 +156,9 @@ async fn test_auth_middleware_expired_token() {
     hasher.update(token.as_bytes());
     let token_hash = format!("{:x}", hasher.finalize());
 
-    // Create expired token
+    // Create expired token (created_at must be before expires_at due to CHECK constraint)
+    let created_at = Utc::now() - chrono::Duration::days(2);
     let expires_at = Utc::now() - chrono::Duration::days(1);
-    let created_at = Utc::now();
     sqlx::query(
         "INSERT INTO access_tokens (token_hash, application_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
     )
@@ -169,14 +175,15 @@ async fn test_auth_middleware_expired_token() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, format!("Bearer {}", token))
+        .header("Authorization", format!("Bearer {}", token))
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -209,13 +216,14 @@ async fn test_auth_middleware_revoked_token() {
         .route_layer(middleware::from_fn_with_state(db.clone(), auth_middleware))
         .with_state(db);
 
-    let request = Request::builder()
+    let req = Request::builder()
+        .method("GET")
         .uri("/test")
-        .header(AUTHORIZATION, format!("Bearer {}", token))
+        .header("Authorization", format!("Bearer {}", token))
         .body(Body::empty())
         .unwrap();
 
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 // fdd-end fdd-resource-group-feature-rest-api-foundation-req-authentication:ph-2:inst-validate-token

@@ -1,7 +1,7 @@
 // Validation functions for group management
 
 use sqlx::SqlitePool;
-use crate::error::{AppError, ProblemDetails};
+use crate::error::ProblemDetails;
 use axum::http::StatusCode;
 
 /// Validate type compatibility between child and parent types

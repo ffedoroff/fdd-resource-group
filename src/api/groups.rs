@@ -1213,7 +1213,7 @@ pub async fn query_descendants(
 
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-apply-width-constraint
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-max-width-provided
-    let mut filtered_descendants = if let Some(max_width) = params.max_width {
+    let filtered_descendants = if let Some(max_width) = params.max_width {
         // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-width-provided
         // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-group-by-depth
         // Group by depth level
