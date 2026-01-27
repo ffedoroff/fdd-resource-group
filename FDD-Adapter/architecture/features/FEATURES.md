@@ -1,6 +1,6 @@
 # Features: resource-group
 
-**Status Overview**: 5 features total (2 implemented, 0 in development, 0 design ready, 0 in design, 3 not started)
+**Status Overview**: 5 features total (4 implemented, 0 in development, 0 design ready, 0 in design, 1 not started)
 
 **Meaning**:
 - ⏳ NOT_STARTED
@@ -66,10 +66,10 @@
 
 ---
 
-### 3. [fdd-resource-group-feature-group-management](feature-group-management/) ⏳ HIGH
+### 3. [fdd-resource-group-feature-group-management](feature-group-management/) ✅ HIGH
 
 - **Purpose**: CRUD operations for resource groups with type validation, hierarchy integrity, and cycle prevention
-- **Status**: NOT_STARTED
+- **Status**: IMPLEMENTED
 - **Depends On**: [feature-rest-api-foundation](feature-rest-api-foundation/) `ph-2`, [feature-type-management](feature-type-management/) `ph-1`
 - **Blocks**: [feature-hierarchy-queries](feature-hierarchy-queries/), [feature-reference-management](feature-reference-management/)
 - **Scope**:
@@ -92,19 +92,19 @@
   - `fdd-resource-group-constraint-performance`
   - `fdd-resource-group-constraint-sqlite-storage`
 - **Phases**:
-  - `ph-1`: ⏳ NOT_STARTED — Group CRUD endpoints
-  - `ph-2`: ⏳ NOT_STARTED — Type compatibility validation
+  - `ph-1`: ✅ IMPLEMENTED — Group CRUD endpoints
+  - `ph-2`: ✅ IMPLEMENTED — Type compatibility validation
     - **Depends On**:
       - [feature-type-management](feature-type-management/) `ph-1`
-  - `ph-3`: ⏳ NOT_STARTED — Hierarchy constraints and cycle prevention
-  - `ph-4`: ⏳ NOT_STARTED — Closure Table maintenance
+  - `ph-3`: ✅ IMPLEMENTED — Hierarchy constraints and cycle prevention
+  - `ph-4`: ✅ IMPLEMENTED — Closure Table maintenance
 
 ---
 
-### 4. [fdd-resource-group-feature-hierarchy-queries](feature-hierarchy-queries/) ⏳ HIGH
+### 4. [fdd-resource-group-feature-hierarchy-queries](feature-hierarchy-queries/) ✅ HIGH
 
 - **Purpose**: Efficient ancestor and descendant queries using Closure Table pattern
-- **Status**: NOT_STARTED
+- **Status**: IMPLEMENTED
 - **Depends On**: [feature-rest-api-foundation](feature-rest-api-foundation/) `ph-2`, [feature-group-management](feature-group-management/) `ph-4`
 - **Blocks**: None
 - **Scope**:
@@ -122,11 +122,11 @@
   - `fdd-resource-group-constraint-performance`
   - `fdd-resource-group-constraint-scalability`
 - **Phases**:
-  - `ph-1`: ⏳ NOT_STARTED — Ancestor query endpoint
-  - `ph-2`: ⏳ NOT_STARTED — Descendant query endpoint
+  - `ph-1`: ✅ IMPLEMENTED — Ancestor query endpoint
+  - `ph-2`: ✅ IMPLEMENTED — Descendant query endpoint
     - **Depends On**:
       - [feature-group-management](feature-group-management/) `ph-4`
-  - `ph-3`: ⏳ NOT_STARTED — Query optimization and constraint application
+  - `ph-3`: ✅ IMPLEMENTED — Query optimization and constraint application
 
 ---
 

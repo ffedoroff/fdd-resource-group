@@ -39,6 +39,8 @@ pub fn create_app(db: SqlitePool) -> Router {
         .route("/groups/:id", patch(api::groups::update_group))
         .route("/groups/:id", delete(api::groups::delete_group))
         .route("/groups/:id/move", post(api::groups::move_group))
+        .route("/groups/:id/ancestors", get(api::groups::query_ancestors))
+        .route("/groups/:id/descendants", get(api::groups::query_descendants))
         .route_layer(middleware::from_fn_with_state(
             app_state.db.clone(),
             api::middleware::auth_middleware,

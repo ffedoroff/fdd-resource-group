@@ -24,6 +24,9 @@ pub struct UpdateGroupRequest {
     pub name: Option<String>,
     #[serde(default)]
     pub external_id: Option<String>,
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<String>, // Rejected if provided - parent changes require move endpoint
 }
 
 /// Response DTO for resource group
@@ -57,4 +60,17 @@ impl From<ResourceGroup> for GroupResponse {
 pub struct MoveGroupRequest {
     #[serde(default)]
     pub new_parent_id: Option<String>,
+}
+
+/// Response DTO for hierarchy query results (includes depth)
+#[derive(Debug, Serialize)]
+pub struct HierarchyGroupResponse {
+    pub id: String,
+    pub type_code: String,
+    pub name: String,
+    pub external_id: Option<String>,
+    pub parent_id: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub depth: i64,
 }

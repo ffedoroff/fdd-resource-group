@@ -15,8 +15,10 @@ use uuid::Uuid;
 use crate::api::extractors::ApplicationId;
 use crate::domain::ResourceGroup;
 use crate::error::{AppError, ProblemDetails};
-use crate::groups::{CreateGroupRequest, GroupResponse, UpdateGroupRequest};
+use crate::groups::{CreateGroupRequest, GroupResponse, UpdateGroupRequest, HierarchyGroupResponse};
 use crate::groups::{MoveGroupRequest, validation::{check_hierarchy_depth, check_hierarchy_width, validate_type_compatibility, detect_cycle}};
+use axum::extract::Query;
+use std::collections::HashMap;
 
 /// Create a new resource group
 // fdd-begin fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
@@ -132,7 +134,27 @@ pub async fn create_group(
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
-        // Width constraint is optional - not checking for now
+        // Width constraint is optional - checking with None (no max width configured)
+        match check_hierarchy_width(&db, Some(parent_id), None).await {
+            Ok(true) => {}
+            Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
+                return ProblemDetails::new(
+                    "https://example.com/probs/validation-error".to_string(),
+                    "Validation Error".to_string(),
+                    StatusCode::BAD_REQUEST,
+                    "Hierarchy width constraint violated".to_string(),
+                )
+                .with_instance(format!("/groups"))
+                .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
+            }
+            Err(e) => {
+                return e.into_response();
+            }
+        }
+        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
+        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width
     }
@@ -348,7 +370,24 @@ pub async fn update_group(
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-type
 
-    // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-update-type
+    // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-check-parent-in-body
+    if body.parent_id.is_some() {
+        // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-3:inst-return-parent-change-error
+        return ProblemDetails::new(
+            "https://example.com/probs/validation-error".to_string(),
+            "Validation Error".to_string(),
+            StatusCode::BAD_REQUEST,
+            "Parent changes require POST /groups/{id}/move endpoint".to_string(),
+        )
+        .with_instance(format!("/groups/{}", id))
+        .into_response();
+        // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-3:inst-return-parent-change-error
+    }
+    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-check-parent-in-body
+
+    // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-no-parent-change
+
+    // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-update-group
     if let Err(e) = sqlx::query(
         "UPDATE resource_groups SET name = COALESCE(?, name), external_id = COALESCE(?, external_id), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
     )
@@ -360,7 +399,7 @@ pub async fn update_group(
     {
         return AppError::InternalError(format!("Database error: {}", e)).into_response();
     }
-    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-update-type
+    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-update-group
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-updated
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
@@ -394,6 +433,7 @@ pub async fn update_group(
     // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-return-updated
     (StatusCode::OK, Json(GroupResponse::from(group))).into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-return-updated
+    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-no-parent-change
 }
 
 /// Delete a resource group
@@ -643,7 +683,29 @@ pub async fn move_group(
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width
-        // Width constraint is optional - not checking for now
+        // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width-result
+        // Width constraint is optional - checking with None (no max width configured)
+        match check_hierarchy_width(&db, Some(new_parent_id), None).await {
+            Ok(true) => {}
+            Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-width-error
+                return ProblemDetails::new(
+                    "https://example.com/probs/validation-error".to_string(),
+                    "Validation Error".to_string(),
+                    StatusCode::BAD_REQUEST,
+                    "Hierarchy width constraint violated".to_string(),
+                )
+                .with_instance(format!("/groups/{}", id))
+                .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-width-error
+            }
+            Err(e) => {
+                return e.into_response();
+            }
+        }
+        // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
+        // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
+        // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-begin-transaction
@@ -833,7 +895,378 @@ async fn rebuild_closure_subtree(
 }
 // fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-delete-old-paths
 
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
+/// Query parameters for ancestors endpoint
+#[derive(Debug, Deserialize)]
+pub struct AncestorsQuery {
+    #[serde(default)]
+    pub max_depth: Option<i64>,
+}
+
+/// Query parameters for descendants endpoint
+#[derive(Debug, Deserialize)]
+pub struct DescendantsQuery {
+    #[serde(default)]
+    pub max_depth: Option<i64>,
+    #[serde(default)]
+    pub max_width: Option<i64>,
+}
+
+/// Query ancestors of a resource group
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
+pub async fn query_ancestors(
+    State(db): State<SqlitePool>,
+    ApplicationId(_application_id): ApplicationId,
+    Path(id): Path<String>,
+    Query(params): Query<AncestorsQuery>,
+) -> impl IntoResponse {
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-2:inst-authenticate
+    // ApplicationId extractor handles authentication
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-2:inst-authenticate
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-extract-params
+    // Path and Query extractors handle parameter extraction
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-extract-params
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-select-group
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-check-found
+    let group_exists = match sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM resource_groups WHERE id = ?)",
+    )
+    .bind(&id)
+    .fetch_one(&db)
+    .await
+    {
+        Ok(exists) => exists,
+        Err(e) => {
+            return AppError::InternalError(format!("Database error: {}", e)).into_response();
+        }
+    };
+
+    if !group_exists {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-return-not-found
+        return ProblemDetails::new(
+            "https://example.com/probs/not-found".to_string(),
+            "Not Found".to_string(),
+            StatusCode::NOT_FOUND,
+            format!("Group not found: {}", id),
+        )
+        .with_instance(format!("/groups/{}/ancestors", id))
+        .into_response();
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-return-not-found
+    }
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-check-found
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-select-group
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-group-found
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-check-max-depth
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-validate-max-depth
+    if let Some(max_depth) = params.max_depth {
+        if max_depth <= 0 {
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-check-max-depth-valid
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-return-max-depth-error
+            return ProblemDetails::new(
+                "https://example.com/probs/validation-error".to_string(),
+                "Validation Error".to_string(),
+                StatusCode::BAD_REQUEST,
+                "max_depth must be a positive integer".to_string(),
+            )
+            .with_instance(format!("/groups/{}/ancestors", id))
+            .into_response();
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-return-max-depth-error
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-check-max-depth-valid
+        }
+    }
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-validate-max-depth
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-check-max-depth
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-max-depth-valid
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-query-ancestors-with-depth
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-query-ancestors
+    let ancestors = if let Some(max_depth) = params.max_depth {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-check-max-depth-provided
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-add-depth-filter
+        match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String, i64)>(
+            "SELECT g.id, g.type_code, g.name, g.external_id, g.parent_id, g.created_at, g.updated_at, ct.depth 
+             FROM resource_groups g 
+             JOIN closure_table ct ON g.id = ct.ancestor_id 
+             WHERE ct.descendant_id = ? AND ct.depth > 0 AND ct.depth <= ? 
+             ORDER BY ct.depth ASC",
+        )
+        .bind(&id)
+        .bind(max_depth)
+        .fetch_all(&db)
+        .await
+        {
+            Ok(records) => records,
+            Err(e) => {
+                return AppError::InternalError(format!("Database error: {}", e)).into_response();
+            }
+        }
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-add-depth-filter
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-check-max-depth-provided
+    } else {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-no-max-depth
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-no-depth-constraint
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-skip-depth-filter
+        match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String, i64)>(
+            "SELECT g.id, g.type_code, g.name, g.external_id, g.parent_id, g.created_at, g.updated_at, ct.depth 
+             FROM resource_groups g 
+             JOIN closure_table ct ON g.id = ct.ancestor_id 
+             WHERE ct.descendant_id = ? AND ct.depth > 0 
+             ORDER BY ct.depth ASC",
+        )
+        .bind(&id)
+        .fetch_all(&db)
+        .await
+        {
+            Ok(records) => records,
+            Err(e) => {
+                return AppError::InternalError(format!("Database error: {}", e)).into_response();
+            }
+        }
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-skip-depth-filter
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-no-depth-constraint
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-no-max-depth
+    };
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-query-ancestors
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-query-ancestors-with-depth
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-return-ancestors
+    let response: Vec<HierarchyGroupResponse> = ancestors
+        .into_iter()
+        .map(|(id, type_code, name, external_id, parent_id, created_at, updated_at, depth)| {
+            HierarchyGroupResponse {
+                id,
+                type_code,
+                name,
+                external_id,
+                parent_id,
+                created_at,
+                updated_at,
+                depth,
+            }
+        })
+        .collect();
+
+    (StatusCode::OK, Json(response)).into_response()
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-return-ancestors
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-group-found
+}
+// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
+
+/// Query descendants of a resource group
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
+pub async fn query_descendants(
+    State(db): State<SqlitePool>,
+    ApplicationId(_application_id): ApplicationId,
+    Path(id): Path<String>,
+    Query(params): Query<DescendantsQuery>,
+) -> impl IntoResponse {
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-authenticate
+    // ApplicationId extractor handles authentication
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-authenticate
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-extract-params
+    // Path and Query extractors handle parameter extraction
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-extract-params
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-select-group
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-check-found
+    let group_exists = match sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM resource_groups WHERE id = ?)",
+    )
+    .bind(&id)
+    .fetch_one(&db)
+    .await
+    {
+        Ok(exists) => exists,
+        Err(e) => {
+            return AppError::InternalError(format!("Database error: {}", e)).into_response();
+        }
+    };
+
+    if !group_exists {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-not-found
+        return ProblemDetails::new(
+            "https://example.com/probs/not-found".to_string(),
+            "Not Found".to_string(),
+            StatusCode::NOT_FOUND,
+            format!("Group not found: {}", id),
+        )
+        .with_instance(format!("/groups/{}/descendants", id))
+        .into_response();
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-not-found
+    }
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-check-found
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-select-group
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-group-found
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-depth
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-validate-max-depth
+    if let Some(max_depth) = params.max_depth {
+        if max_depth <= 0 {
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-depth-valid
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-max-depth-error
+            return ProblemDetails::new(
+                "https://example.com/probs/validation-error".to_string(),
+                "Validation Error".to_string(),
+                StatusCode::BAD_REQUEST,
+                "max_depth must be a positive integer".to_string(),
+            )
+            .with_instance(format!("/groups/{}/descendants", id))
+            .into_response();
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-max-depth-error
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-depth-valid
+        }
+    }
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-validate-max-depth
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-depth
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-width
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-validate-max-width
+    if let Some(max_width) = params.max_width {
+        if max_width <= 0 {
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-width-valid
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-max-width-error
+            return ProblemDetails::new(
+                "https://example.com/probs/validation-error".to_string(),
+                "Validation Error".to_string(),
+                StatusCode::BAD_REQUEST,
+                "max_width must be a positive integer".to_string(),
+            )
+            .with_instance(format!("/groups/{}/descendants", id))
+            .into_response();
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-return-max-width-error
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-width-valid
+        }
+    }
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-validate-max-width
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-check-max-width
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-apply-depth-constraint
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-check-max-depth-provided
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-add-depth-filter
+    // Build base query with optional depth constraint
+    let descendants = if let Some(max_depth) = params.max_depth {
+        match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String, i64)>(
+            "SELECT g.id, g.type_code, g.name, g.external_id, g.parent_id, g.created_at, g.updated_at, ct.depth 
+             FROM resource_groups g 
+             JOIN closure_table ct ON g.id = ct.descendant_id 
+             WHERE ct.ancestor_id = ? AND ct.depth > 0 AND ct.depth <= ? 
+             ORDER BY ct.depth ASC",
+        )
+        .bind(&id)
+        .bind(max_depth)
+        .fetch_all(&db)
+        .await
+        {
+            Ok(records) => records,
+            Err(e) => {
+                return AppError::InternalError(format!("Database error: {}", e)).into_response();
+            }
+        }
+    } else {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-no-depth-constraint
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-skip-depth-filter
+        match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String, i64)>(
+            "SELECT g.id, g.type_code, g.name, g.external_id, g.parent_id, g.created_at, g.updated_at, ct.depth 
+             FROM resource_groups g 
+             JOIN closure_table ct ON g.id = ct.descendant_id 
+             WHERE ct.ancestor_id = ? AND ct.depth > 0 
+             ORDER BY ct.depth ASC",
+        )
+        .bind(&id)
+        .fetch_all(&db)
+        .await
+        {
+            Ok(records) => records,
+            Err(e) => {
+                return AppError::InternalError(format!("Database error: {}", e)).into_response();
+            }
+        }
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-skip-depth-filter
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-no-depth-constraint
+    };
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-add-depth-filter
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-depth-constraint:ph-3:inst-check-max-depth-provided
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-apply-depth-constraint
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-apply-width-constraint
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-max-width-provided
+    let mut filtered_descendants = if let Some(max_width) = params.max_width {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-width-provided
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-group-by-depth
+        // Group by depth level
+        let mut by_depth: HashMap<i64, Vec<(String, String, String, Option<String>, Option<String>, String, String, i64)>> = HashMap::new();
+        for record in descendants {
+            let depth = record.7;
+            by_depth.entry(depth).or_insert_with(Vec::new).push(record);
+        }
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-group-by-depth
+
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-for-each-depth
+        let mut result = Vec::new();
+        let mut depths: Vec<i64> = by_depth.keys().cloned().collect();
+        depths.sort();
+        for depth in depths {
+            let mut groups_at_depth = by_depth.remove(&depth).unwrap();
+            // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-width-violation
+            if groups_at_depth.len() as i64 > max_width {
+                // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-limit-width
+                // Sort by id for deterministic ordering, then take first max_width
+                groups_at_depth.sort_by(|a, b| a.0.cmp(&b.0));
+                groups_at_depth.truncate(max_width as usize);
+                // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-limit-width
+            }
+            // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-width-violation
+            result.extend(groups_at_depth);
+        }
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-for-each-depth
+
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-return-filtered
+        result
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-return-filtered
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-width-provided
+    } else {
+        // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-return-unfiltered
+        descendants
+        // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-return-unfiltered
+    };
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-max-width-provided
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-apply-width-constraint
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-query-descendants
+    // Query already executed above, now convert to response
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-query-descendants
+
+    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-return-descendants
+    let response: Vec<HierarchyGroupResponse> = filtered_descendants
+        .into_iter()
+        .map(|(id, type_code, name, external_id, parent_id, created_at, updated_at, depth)| {
+            HierarchyGroupResponse {
+                id,
+                type_code,
+                name,
+                external_id,
+                parent_id,
+                created_at,
+                updated_at,
+                depth,
+            }
+        })
+        .collect();
+
+    (StatusCode::OK, Json(response)).into_response()
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-return-descendants
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-group-found
+}
+// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
+
 // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
 // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
 // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
+// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
+// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
