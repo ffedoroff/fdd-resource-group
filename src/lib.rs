@@ -4,6 +4,7 @@ pub mod error;
 pub mod groups;
 pub mod references;
 pub mod types;
+pub mod utils;
 
 use axum::{
     http::StatusCode,

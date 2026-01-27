@@ -14,6 +14,7 @@ use crate::api::extractors::ApplicationId;
 use crate::domain::ResourceGroupReference;
 use crate::error::{AppError, ProblemDetails};
 use crate::references::{CreateReferenceRequest, ReferenceResponse};
+use crate::utils::parse_rfc3339_timestamp;
 
 /// Create a new reference for a resource group
 // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-extract-params
@@ -159,9 +160,10 @@ pub async fn create_reference(
         group_id: reference_record.1,
         external_resource_id: reference_record.2,
         external_resource_type: reference_record.3,
-        created_at: chrono::DateTime::parse_from_rfc3339(&reference_record.4)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&reference_record.4) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-db-select-created
 
@@ -233,21 +235,24 @@ pub async fn list_references(
         }
     };
 
-    let response: Vec<ReferenceResponse> = references
+    let response: Result<Vec<ReferenceResponse>, ProblemDetails> = references
         .into_iter()
         .map(|(id, group_id, external_resource_id, external_resource_type, created_at_str)| {
-            let reference = ResourceGroupReference {
+            let created_at = parse_rfc3339_timestamp(&created_at_str)?;
+            Ok(ReferenceResponse::from(ResourceGroupReference {
                 id,
                 group_id,
                 external_resource_id,
                 external_resource_type,
-                created_at: chrono::DateTime::parse_from_rfc3339(&created_at_str)
-                    .unwrap()
-                    .with_timezone(&chrono::Utc),
-            };
-            ReferenceResponse::from(reference)
+                created_at,
+            }))
         })
         .collect();
+    
+    let response = match response {
+        Ok(resp) => resp,
+        Err(e) => return e.into_response(),
+    };
     // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-db-select-references
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-return-references

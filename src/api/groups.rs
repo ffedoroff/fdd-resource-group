@@ -8,7 +8,6 @@ use axum::{
     response::IntoResponse,
     Json,
 };
-use chrono;
 use serde::Deserialize;
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -19,6 +18,7 @@ use crate::error::{AppError, ProblemDetails};
 use crate::groups::{CreateGroupRequest, GroupResponse, UpdateGroupRequest, HierarchyGroupResponse};
 use crate::groups::{MoveGroupRequest, validation::{check_hierarchy_depth, check_hierarchy_width, validate_type_compatibility, detect_cycle}};
 use crate::references::validation::check_group_has_references;
+use crate::utils::parse_rfc3339_timestamp;
 use std::collections::HashMap;
 
 /// Create a new resource group
@@ -51,7 +51,7 @@ pub async fn create_group(
                 StatusCode::BAD_REQUEST,
                 format!("Type not found: {}", body.type_code),
             )
-            .with_instance(format!("/groups"))
+            .with_instance("/groups".to_string())
             .into_response();
         }
         Err(e) => {
@@ -80,7 +80,7 @@ pub async fn create_group(
                     StatusCode::NOT_FOUND,
                     format!("Parent group not found: {}", parent_id),
                 )
-                .with_instance(format!("/groups"))
+                .with_instance("/groups".to_string())
                 .into_response();
             }
             Err(e) => {
@@ -102,7 +102,7 @@ pub async fn create_group(
                     StatusCode::BAD_REQUEST,
                     format!("Type {} cannot have parent of type {}", body.type_code, parent_type_code),
                 )
-                .with_instance(format!("/groups"))
+                .with_instance("/groups".to_string())
                 .into_response();
             }
             Err(e) => {
@@ -123,7 +123,7 @@ pub async fn create_group(
                     StatusCode::BAD_REQUEST,
                     format!("Hierarchy depth constraint violated: max_depth={}", MAX_DEPTH),
                 )
-                .with_instance(format!("/groups"))
+                .with_instance("/groups".to_string())
                 .into_response();
             }
             Err(e) => {
@@ -146,7 +146,7 @@ pub async fn create_group(
                     StatusCode::BAD_REQUEST,
                     "Hierarchy width constraint violated".to_string(),
                 )
-                .with_instance(format!("/groups"))
+                .with_instance("/groups".to_string())
                 .into_response();
                 // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
             }
@@ -254,12 +254,14 @@ pub async fn create_group(
         name: group_record.2,
         external_id: group_record.3,
         parent_id: group_record.4,
-        created_at: chrono::DateTime::parse_from_rfc3339(&group_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&group_record.6)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&group_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&group_record.6) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created
 
@@ -318,12 +320,14 @@ pub async fn get_group(
         name: group_record.2,
         external_id: group_record.3,
         parent_id: group_record.4,
-        created_at: chrono::DateTime::parse_from_rfc3339(&group_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&group_record.6)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&group_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&group_record.6) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-type
 
@@ -421,12 +425,14 @@ pub async fn update_group(
         name: group_record.2,
         external_id: group_record.3,
         parent_id: group_record.4,
-        created_at: chrono::DateTime::parse_from_rfc3339(&group_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&group_record.6)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&group_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&group_record.6) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-updated
 
@@ -511,7 +517,7 @@ pub async fn delete_group(
                 "https://example.com/probs/group-has-references".to_string(),
                 "Conflict".to_string(),
                 StatusCode::CONFLICT,
-                format!("Cannot delete group: has active references"),
+                "Cannot delete group: has active references".to_string(),
             )
             .with_instance(format!("/groups/{}", id))
             .into_response();
@@ -1229,7 +1235,8 @@ pub async fn query_descendants(
         let mut depths: Vec<i64> = by_depth.keys().cloned().collect();
         depths.sort();
         for depth in depths {
-            let mut groups_at_depth = by_depth.remove(&depth).unwrap();
+            let mut groups_at_depth = by_depth.remove(&depth)
+                .expect("Depth key should exist since we just collected keys from by_depth");
             // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-width-violation
             if groups_at_depth.len() as i64 > max_width {
                 // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-limit-width

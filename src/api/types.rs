@@ -19,6 +19,7 @@ use crate::types::validation::{
     check_type_code_exists, check_type_in_use, check_type_ownership,
     validate_parent_types, validate_type_code_format,
 };
+use crate::utils::parse_rfc3339_timestamp;
 
 /// Create a new resource group type
 // fdd-begin fdd-resource-group-feature-type-management-req-create-type:ph-1:inst-extract-body
@@ -123,12 +124,14 @@ pub async fn create_type(
         allowed_parent_types,
         owner_id: type_record.2,
         owner_type: type_record.3,
-        created_at: chrono::DateTime::parse_from_rfc3339(&type_record.4)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&type_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&type_record.4) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&type_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-type-management-flow-create-type:ph-1:inst-db-select-created
 
@@ -192,12 +195,14 @@ pub async fn get_type(
         allowed_parent_types,
         owner_id: type_record.2,
         owner_type: type_record.3,
-        created_at: chrono::DateTime::parse_from_rfc3339(&type_record.4)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&type_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&type_record.4) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&type_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
 
     let response: TypeResponse = resource_type.into();
@@ -424,7 +429,7 @@ pub async fn delete_type(
             "https://example.com/probs/type-in-use".to_string(),
             "Type In Use".to_string(),
             StatusCode::CONFLICT,
-            format!("Cannot delete type: groups of this type exist"),
+            "Cannot delete type: groups of this type exist".to_string(),
         )
         .with_instance(format!("/types/{}", code))
         .into_response();

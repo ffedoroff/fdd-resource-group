@@ -4,32 +4,32 @@ use crate::error::ProblemDetails;
 use axum::http::StatusCode;
 
 /// Validate type code format: 1-63 characters, no spaces
-pub fn validate_type_code_format(code: &str) -> Result<(), ProblemDetails> {
+pub fn validate_type_code_format(code: &str) -> Result<(), Box<ProblemDetails>> {
     if code.is_empty() {
-        return Err(ProblemDetails::new(
+        return Err(Box::new(ProblemDetails::new(
             "https://example.com/probs/validation-error".to_string(),
             "Validation Error".to_string(),
             StatusCode::BAD_REQUEST,
             "Type code cannot be empty".to_string(),
-        ));
+        )));
     }
 
     if code.len() > 63 {
-        return Err(ProblemDetails::new(
+        return Err(Box::new(ProblemDetails::new(
             "https://example.com/probs/validation-error".to_string(),
             "Validation Error".to_string(),
             StatusCode::BAD_REQUEST,
             "Type code must be 1-63 characters".to_string(),
-        ));
+        )));
     }
 
     if code.contains(' ') {
-        return Err(ProblemDetails::new(
+        return Err(Box::new(ProblemDetails::new(
             "https://example.com/probs/validation-error".to_string(),
             "Validation Error".to_string(),
             StatusCode::BAD_REQUEST,
             "Type code must not contain spaces".to_string(),
-        ));
+        )));
     }
 
     Ok(())
