@@ -1,7 +1,3 @@
-// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
 use axum::{
     extract::{Path, Query, State},
     http::{header, StatusCode},
@@ -22,6 +18,8 @@ use crate::utils::parse_rfc3339_timestamp;
 use std::collections::HashMap;
 
 /// Create a new resource group
+// @fdd-flow:fdd-resource-group-feature-group-management-flow-create-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-extract-body
 pub async fn create_group(
@@ -29,9 +27,7 @@ pub async fn create_group(
     ApplicationId(_application_id): ApplicationId,
     Json(body): Json<CreateGroupRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-validate-type-exists
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-exists
@@ -154,8 +150,6 @@ pub async fn create_group(
                 return e.into_response() as axum::response::Response;
             }
         }
-        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
-        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width
     }
@@ -192,6 +186,7 @@ pub async fn create_group(
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-group
 
+    // @fdd-algo:fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
     // Insert self-reference
     if let Err(e) = sqlx::query(
@@ -277,18 +272,21 @@ pub async fn create_group(
     )
         .into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-return-created
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-extract-body
+    // fdd-end fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
 }
 
 /// Get a resource group by ID
+// @fdd-flow:fdd-resource-group-feature-group-management-flow-get-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-code
 pub async fn get_group(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-type
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
@@ -334,9 +332,13 @@ pub async fn get_group(
     // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-return-type
     (StatusCode::OK, Json(GroupResponse::from(group))).into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-return-type
+    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-code
+    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
 }
 
 /// Update a resource group
+// @fdd-flow:fdd-resource-group-feature-group-management-flow-update-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-extract-params
 pub async fn update_group(
     State(db): State<SqlitePool>,
@@ -344,9 +346,7 @@ pub async fn update_group(
     Path(id): Path<String>,
     Json(body): Json<UpdateGroupRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-type
     let group_exists = match sqlx::query_scalar::<_, bool>(
@@ -440,18 +440,20 @@ pub async fn update_group(
     (StatusCode::OK, Json(GroupResponse::from(group))).into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-return-updated
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-no-parent-change
+    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-extract-params
+    // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 }
 
 /// Delete a resource group
+// @fdd-flow:fdd-resource-group-feature-group-management-flow-delete-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
 pub async fn delete_group(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
     let group_exists = match sqlx::query_scalar::<_, bool>(
@@ -578,9 +580,12 @@ pub async fn delete_group(
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-return-deleted
     StatusCode::NO_CONTENT.into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-return-deleted
+    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
+    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
 }
 
 /// Move a resource group subtree to a new parent
+// @fdd-flow:fdd-resource-group-feature-group-management-flow-move-subtree:ph-1
 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-extract-params
 pub async fn move_group(
     State(db): State<SqlitePool>,
@@ -588,9 +593,7 @@ pub async fn move_group(
     Path(id): Path<String>,
     Json(body): Json<MoveGroupRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-db-select-group
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
@@ -727,8 +730,6 @@ pub async fn move_group(
                 return e.into_response() as axum::response::Response;
             }
         }
-        // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
-        // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width
 
@@ -811,10 +812,12 @@ pub async fn move_group(
         StatusCode::OK.into_response()
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-move-to-root
     }
+    // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-check-new-parent-provided
 }
 // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-extract-params
 
 /// Rebuild closure table for a subtree
+// @fdd-algo:fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4
 // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-db-get-subtree-ids
 async fn rebuild_closure_subtree(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
@@ -917,10 +920,7 @@ async fn rebuild_closure_subtree(
 
     Ok(())
 }
-// fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-delete-old-paths
 
-// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
 /// Query parameters for ancestors endpoint
 #[derive(Debug, Deserialize)]
 pub struct AncestorsQuery {
@@ -938,6 +938,8 @@ pub struct DescendantsQuery {
 }
 
 /// Query ancestors of a resource group
+// @fdd-flow:fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
 pub async fn query_ancestors(
     State(db): State<SqlitePool>,
@@ -945,13 +947,8 @@ pub async fn query_ancestors(
     Path(id): Path<String>,
     Query(params): Query<AncestorsQuery>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-2:inst-authenticate
-
-    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-extract-params
+    // Authentication handled by ApplicationId extractor
     // Path and Query extractors handle parameter extraction
-    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-extract-params
 
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-db-select-group
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-check-found
@@ -1076,11 +1073,15 @@ pub async fn query_ancestors(
 
     (StatusCode::OK, Json(response)).into_response()
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-return-ancestors
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-3:inst-max-depth-valid
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-group-found
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
 }
-// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
 
 /// Query descendants of a resource group
+// @fdd-flow:fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1
+// fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
 pub async fn query_descendants(
     State(db): State<SqlitePool>,
@@ -1088,13 +1089,8 @@ pub async fn query_descendants(
     Path(id): Path<String>,
     Query(params): Query<DescendantsQuery>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-authenticate
-
-    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-extract-params
+    // Authentication handled by ApplicationId extractor
     // Path and Query extractors handle parameter extraction
-    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-extract-params
 
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-select-group
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-check-found
@@ -1262,9 +1258,6 @@ pub async fn query_descendants(
     // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-max-width-provided
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-3:inst-apply-width-constraint
 
-    // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-query-descendants
-    // Query already executed above, now convert to response
-    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-db-query-descendants
 
     // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-return-descendants
     let response: Vec<HierarchyGroupResponse> = filtered_descendants
@@ -1286,12 +1279,6 @@ pub async fn query_descendants(
     (StatusCode::OK, Json(response)).into_response()
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-return-descendants
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-group-found
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
+    // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
 }
-// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
-
-// fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request

@@ -1,6 +1,3 @@
-// fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-receive-request
 use axum::{
     extract::{Path, State},
     http::{header, StatusCode},
@@ -17,6 +14,8 @@ use crate::references::{CreateReferenceRequest, ReferenceResponse};
 use crate::utils::parse_rfc3339_timestamp;
 
 /// Create a new reference for a resource group
+// @fdd-flow:fdd-resource-group-feature-reference-management-flow-create-reference:ph-1
+// fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-extract-params
 pub async fn create_reference(
     State(db): State<SqlitePool>,
@@ -24,9 +23,7 @@ pub async fn create_reference(
     Path(group_id): Path<String>,
     Json(body): Json<CreateReferenceRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-db-select-group
     let group_exists = sqlx::query_scalar::<_, bool>(
@@ -179,19 +176,20 @@ pub async fn create_reference(
     )
         .into_response()
     // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-return-created
+    // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-extract-params
+    // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
 }
-// fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-extract-params
 
 /// List all references for a resource group
+// @fdd-flow:fdd-resource-group-feature-reference-management-flow-list-references:ph-1
+// fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-extract-id
 pub async fn list_references(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path(group_id): Path<String>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-db-select-group
     let group_exists = sqlx::query_scalar::<_, bool>(
@@ -258,19 +256,20 @@ pub async fn list_references(
     // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-return-references
     (StatusCode::OK, Json(response)).into_response()
     // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-return-references
+    // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-extract-id
+    // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
 }
-// fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-extract-id
 
 /// Delete a reference
+// @fdd-flow:fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1
+// fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-extract-params
 pub async fn delete_reference(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path((group_id, reference_id)): Path<(String, String)>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-db-select-group
     let group_exists = sqlx::query_scalar::<_, bool>(
@@ -344,9 +343,6 @@ pub async fn delete_reference(
     // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-return-deleted
     StatusCode::NO_CONTENT.into_response()
     // fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-return-deleted
+    // fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-extract-params
+    // fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-receive-request
 }
-// fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-extract-params
-
-// fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
-// fdd-end fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-receive-request

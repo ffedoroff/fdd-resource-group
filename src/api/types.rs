@@ -29,9 +29,7 @@ pub async fn create_type(
     ApplicationId(application_id): ApplicationId,
     Json(body): Json<CreateTypeRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-type-management-flow-create-type:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-type-management-flow-create-type:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-type-management-algo-validate-code-format:ph-2:inst-check-empty
     // fdd-begin fdd-resource-group-feature-type-management-flow-create-type:ph-2:inst-validate-code-format
@@ -221,9 +219,7 @@ pub async fn update_type(
     ApplicationId(application_id): ApplicationId,
     Json(body): Json<UpdateTypeRequest>,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-type-management-flow-update-type:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-type-management-flow-update-type:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-db-select-type
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
@@ -361,9 +357,7 @@ pub async fn delete_type(
     Path(code): Path<String>,
     ApplicationId(application_id): ApplicationId,
 ) -> impl IntoResponse {
-    // fdd-begin fdd-resource-group-feature-type-management-flow-delete-type:ph-2:inst-authenticate
-    // ApplicationId extractor handles authentication
-    // fdd-end fdd-resource-group-feature-type-management-flow-delete-type:ph-2:inst-authenticate
+    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-delete-type:ph-1:inst-db-select-type
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(

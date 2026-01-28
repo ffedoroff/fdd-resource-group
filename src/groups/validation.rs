@@ -5,6 +5,7 @@ use crate::error::ProblemDetails;
 use axum::http::StatusCode;
 
 /// Validate type compatibility between child and parent types
+// @fdd-algo:fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2
 // fdd-begin fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-db-get-allowed-parents
 pub async fn validate_type_compatibility(
     db: &SqlitePool,
@@ -59,6 +60,7 @@ pub async fn validate_type_compatibility(
 // fdd-end fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-db-get-allowed-parents
 
 /// Check hierarchy depth constraint
+// @fdd-algo:fdd-resource-group-feature-group-management-algo-check-depth:ph-3
 // fdd-begin fdd-resource-group-feature-group-management-algo-check-depth:ph-3:inst-db-get-max-depth
 pub async fn check_hierarchy_depth(
     db: &SqlitePool,
@@ -101,6 +103,7 @@ pub async fn check_hierarchy_depth(
 // fdd-end fdd-resource-group-feature-group-management-algo-check-depth:ph-3:inst-db-get-max-depth
 
 /// Check hierarchy width constraint
+// @fdd-algo:fdd-resource-group-feature-group-management-algo-check-width:ph-3
 // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-db-count-children
 pub async fn check_hierarchy_width(
     db: &SqlitePool,
@@ -142,6 +145,7 @@ pub async fn check_hierarchy_width(
 // fdd-end fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-db-count-children
 
 /// Detect cycle in hierarchy (check if new_parent is descendant of group)
+// @fdd-algo:fdd-resource-group-feature-group-management-algo-detect-cycle:ph-3
 // fdd-begin fdd-resource-group-feature-group-management-algo-detect-cycle:ph-3:inst-db-get-descendants
 pub async fn detect_cycle(
     db: &SqlitePool,
