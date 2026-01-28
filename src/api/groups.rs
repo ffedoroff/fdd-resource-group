@@ -367,6 +367,11 @@ pub async fn create_group(
 // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-id
 // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
 // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
+pub async fn get_group(
+    State(db): State<SqlitePool>,
+    ApplicationId(_application_id): ApplicationId,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
         "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
@@ -544,6 +549,11 @@ pub async fn update_group(
 // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
+pub async fn delete_group(
+    State(db): State<SqlitePool>,
+    ApplicationId(_application_id): ApplicationId,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
     let group_exists = match sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM resource_groups WHERE id = ?)",
     )
