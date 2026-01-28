@@ -1,0 +1,786 @@
+openapi: 3.0.3
+info:
+  title: Resource Group API
+  version: 1.0.0
+  description: REST API for managing hierarchical resource groups with type validation and efficient hierarchy queries
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /types:
+    get:
+      summary: List resource group types
+      operationId: listTypes
+      tags:
+        - Types
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of resource group types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceGroupType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Create resource group type
+      operationId: createType
+      tags:
+        - Types
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceGroupTypeCreate'
+      responses:
+        '201':
+          description: Type created successfully
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroupType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /types/{type_code}:
+    get:
+      summary: Get resource group type
+      operationId: getType
+      tags:
+        - Types
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type_code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Type details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroupType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      summary: Update resource group type
+      operationId: updateType
+      tags:
+        - Types
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type_code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceGroupTypeUpdate'
+      responses:
+        '200':
+          description: Type updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroupType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Delete resource group type
+      operationId: deleteType
+      tags:
+        - Types
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type_code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Type deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups:
+    post:
+      summary: Create resource group
+      operationId: createGroup
+      tags:
+        - Groups
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceGroupCreate'
+      responses:
+        '201':
+          description: Group created successfully
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}:
+    get:
+      summary: Get resource group
+      operationId: getGroup
+      tags:
+        - Groups
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Group details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      summary: Update resource group
+      operationId: updateGroup
+      tags:
+        - Groups
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceGroupUpdate'
+      responses:
+        '200':
+          description: Group updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Delete resource group
+      operationId: deleteGroup
+      tags:
+        - Groups
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Group deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}/move:
+    post:
+      summary: Move subtree to new parent
+      operationId: moveGroup
+      tags:
+        - Groups
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveGroupRequest'
+      responses:
+        '200':
+          description: Subtree moved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}/ancestors:
+    get:
+      summary: Get all ancestors
+      operationId: getAncestors
+      tags:
+        - Hierarchy
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: max_depth
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 10
+      responses:
+        '200':
+          description: List of ancestor groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}/descendants:
+    get:
+      summary: Get all descendants
+      operationId: getDescendants
+      tags:
+        - Hierarchy
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: max_depth
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 10
+        - name: max_width
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: List of descendant groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}/references:
+    get:
+      summary: List references
+      operationId: listReferences
+      tags:
+        - References
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of references
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResourceGroupReference'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Create external resource reference
+      operationId: createReference
+      tags:
+        - References
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceGroupReferenceCreate'
+      responses:
+        '201':
+          description: Reference created successfully
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceGroupReference'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /groups/{group_id}/references/{reference_id}:
+    delete:
+      summary: Delete reference
+      operationId: deleteReference
+      tags:
+        - References
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: reference_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Reference deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Bearer token authentication
+
+  schemas:
+    ResourceGroupType:
+      type: object
+      required:
+        - code
+        - owner_id
+        - owner_type
+      properties:
+        code:
+          type: string
+          description: Type code (1-63 chars, no spaces, case-insensitive unique)
+          minLength: 1
+          maxLength: 63
+          pattern: '^[^\s]+$'
+        allowed_parent_types:
+          type: array
+          description: JSON array of allowed parent type codes
+          items:
+            type: string
+          default: []
+        owner_id:
+          type: string
+          description: Owner identifier
+        owner_type:
+          type: string
+          description: Owner type (e.g., 'application')
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    ResourceGroupTypeCreate:
+      type: object
+      required:
+        - code
+        - owner_id
+        - owner_type
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: '^[^\s]+$'
+        allowed_parent_types:
+          type: array
+          items:
+            type: string
+          default: []
+        owner_id:
+          type: string
+        owner_type:
+          type: string
+
+    ResourceGroupTypeUpdate:
+      type: object
+      properties:
+        allowed_parent_types:
+          type: array
+          items:
+            type: string
+
+    ResourceGroup:
+      type: object
+      required:
+        - id
+        - type_code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique group identifier (UUID)
+        type_code:
+          type: string
+          description: Foreign key to resource_group_types.code
+        name:
+          type: string
+          description: Group name
+        external_id:
+          type: string
+          description: Optional external identifier
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Foreign key to resource_groups.id (NULL for root)
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    ResourceGroupCreate:
+      type: object
+      required:
+        - type_code
+        - name
+      properties:
+        type_code:
+          type: string
+        name:
+          type: string
+        external_id:
+          type: string
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+
+    ResourceGroupUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        external_id:
+          type: string
+
+    MoveGroupRequest:
+      type: object
+      required:
+        - new_parent_id
+      properties:
+        new_parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: New parent group ID (null to make root)
+
+    ResourceGroupReference:
+      type: object
+      required:
+        - id
+        - group_id
+        - external_resource_id
+        - external_resource_type
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique reference identifier (UUID)
+        group_id:
+          type: string
+          format: uuid
+          description: Foreign key to resource_groups.id
+        external_resource_id:
+          type: string
+          description: External resource identifier
+        external_resource_type:
+          type: string
+          description: External resource type
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+
+    ResourceGroupReferenceCreate:
+      type: object
+      required:
+        - external_resource_id
+        - external_resource_type
+      properties:
+        external_resource_id:
+          type: string
+        external_resource_type:
+          type: string
+
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+          description: A URI reference that identifies the problem type
+        title:
+          type: string
+          description: A short, human-readable summary of the problem type
+        status:
+          type: integer
+          format: int32
+          description: The HTTP status code
+        detail:
+          type: string
+          description: A human-readable explanation specific to this occurrence of the problem
+        instance:
+          type: string
+          format: uri
+          description: A URI reference that identifies the specific occurrence of the problem
+
+  responses:
+    BadRequest:
+      description: Bad request - validation error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/validation-error'
+            title: 'Validation Error'
+            status: 400
+            detail: 'Type code must be 1-63 characters'
+            instance: '/types/invalid-code'
+
+    Unauthorized:
+      description: Unauthorized - authentication required
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/unauthorized'
+            title: 'Unauthorized'
+            status: 401
+            detail: 'Bearer token is missing or invalid'
+            instance: '/types'
+
+    Forbidden:
+      description: Forbidden - authorization failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/forbidden'
+            title: 'Forbidden'
+            status: 403
+            detail: 'Type owner does not match authenticated application'
+            instance: '/types/my-type'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/not-found'
+            title: 'Not Found'
+            status: 404
+            detail: 'Resource group type not found'
+            instance: '/types/nonexistent'
+
+    Conflict:
+      description: Conflict - resource already exists
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/conflict'
+            title: 'Conflict'
+            status: 409
+            detail: 'Resource group type already exists'
+            instance: '/types/existing-type'
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: 'https://resource-group.example.com/probs/internal-error'
+            title: 'Internal Server Error'
+            status: 500
+            detail: 'An unexpected error occurred'
+            instance: '/types'

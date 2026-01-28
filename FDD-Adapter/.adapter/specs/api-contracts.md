@@ -20,7 +20,7 @@ Resource-group uses **OpenAPI 3.0** specification for REST API contract definiti
 ## Technology
 
 **Format**: OpenAPI 3.0  
-**Location**: `api/openapi.yaml` (to be created)  
+**Location**: `api/openapi.yaml`  
 **Version**: Tracked in OpenAPI `info.version` field
 
 ---

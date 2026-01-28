@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://resource-group.example.com/schemas/resource-group-reference.json",
+  "title": "ResourceGroupReference",
+  "description": "Reference to external resource linked to a group",
+  "type": "object",
+  "required": ["id", "group_id", "external_resource_id", "external_resource_type"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique reference identifier (UUID)"
+    },
+    "group_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Foreign key to resource_groups.id"
+    },
+    "external_resource_id": {
+      "type": "string",
+      "description": "External resource identifier"
+    },
+    "external_resource_type": {
+      "type": "string",
+      "description": "External resource type"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation timestamp"
+    }
+  }
+}

@@ -106,8 +106,6 @@ Resource-group uses **JSON Schema** for domain model definitions and **SQLite ta
 
 ## Domain Model Location
 
-**JSON Schema**: `schemas/` (to be created)
-
 **Database Schema**: SQLite migrations (SQLx)
 
 ---

@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://resource-group.example.com/schemas/resource-group.json",
+  "title": "ResourceGroup",
+  "description": "Resource group entity with ID, type, name, external identifier, and parent reference",
+  "type": "object",
+  "required": ["id", "type_code", "name"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique group identifier (UUID)"
+    },
+    "type_code": {
+      "type": "string",
+      "description": "Foreign key to resource_group_types.code"
+    },
+    "name": {
+      "type": "string",
+      "description": "Group name"
+    },
+    "external_id": {
+      "type": "string",
+      "description": "Optional external identifier"
+    },
+    "parent_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Foreign key to resource_groups.id (NULL for root)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Creation timestamp"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last update timestamp"
+    }
+  }
+}

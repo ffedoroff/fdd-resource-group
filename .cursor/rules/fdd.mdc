@@ -3,4 +3,6 @@ description: Proxy to FDD core skill instructions
 alwaysApply: true
 ---
 
+FDD_ROOT = `/Users/roman/work/cyberfabric/resource-group/FDD`
+
 ALWAYS open and follow `../../skills/fdd/SKILL.md`

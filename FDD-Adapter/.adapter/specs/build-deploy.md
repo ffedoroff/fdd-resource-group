@@ -168,7 +168,7 @@ cargo test -- --nocapture
 
 ### Docker Deployment (Future)
 
-**Dockerfile** (to be created):
+**Dockerfile**:
 - Multi-stage build (build + runtime)
 - SQLite database volume
 - Environment variable configuration

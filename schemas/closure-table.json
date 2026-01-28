@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://resource-group.example.com/schemas/closure-table.json",
+  "title": "ClosureTable",
+  "description": "Ancestor-descendant relationships for efficient hierarchy queries",
+  "type": "object",
+  "required": ["ancestor_id", "descendant_id", "depth"],
+  "properties": {
+    "ancestor_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Foreign key to resource_groups.id"
+    },
+    "descendant_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Foreign key to resource_groups.id"
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Distance from ancestor to descendant (0 = self)"
+    }
+  }
+}

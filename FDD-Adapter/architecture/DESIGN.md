@@ -149,7 +149,7 @@ The implementation language is Rust. System design must align with Rust's streng
 ### C.1: Domain Model
 
 **Technology**: JSON Schema
-**Location**: schemas/ (to be created)
+**Location**: [schemas/](../../schemas/) ([README](../../schemas/README.md))
 
 **Core Entities**:
 - ResourceGroupType - Type definition with code, allowed parent types, and owner information
@@ -212,7 +212,7 @@ graph TD
 ### C.3: API Contracts
 
 **Technology**: REST/OpenAPI
-**Location**: api/openapi.yaml (to be created)
+**Location**: [api/openapi.yaml](../../api/openapi.yaml)
 
 **Endpoints Overview**:
 - `POST /types` - Create resource group type
