@@ -43,8 +43,17 @@ pub async fn validate_type_compatibility(
     // fdd-end fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-check-type-found
 
     // fdd-begin fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-parse-allowed-parents
-    let allowed_parent_types: Vec<String> = serde_json::from_str(&allowed_parents_json)
-        .unwrap_or_default();
+    let allowed_parent_types: Vec<String> = match serde_json::from_str(&allowed_parents_json) {
+        Ok(types) => types,
+        Err(e) => {
+            return Err(ProblemDetails::new(
+                "https://example.com/probs/internal-error".to_string(),
+                "Internal Error".to_string(),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Failed to parse allowed_parent_types JSON: {}", e),
+            ));
+        }
+    };
     // fdd-end fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-parse-allowed-parents
 
     // fdd-begin fdd-resource-group-feature-group-management-algo-validate-type-compatibility:ph-2:inst-check-parent-in-list
@@ -65,7 +74,6 @@ pub async fn validate_type_compatibility(
 
 /// Check hierarchy depth constraint
 // @fdd-algo:fdd-resource-group-feature-group-management-algo-check-depth:ph-3
-// fdd-begin fdd-resource-group-feature-group-management-algo-check-depth:ph-3:inst-check-root
 pub async fn check_hierarchy_depth(
     db: &SqlitePool,
     parent_id: Option<&str>,
@@ -81,10 +89,22 @@ pub async fn check_hierarchy_depth(
 
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-depth:ph-3:inst-not-root
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-depth:ph-3:inst-db-get-max-depth
+    let parent_id_str = match parent_id {
+        Some(id) => id,
+        None => {
+            // This should never happen due to check above, but handle explicitly for clarity
+            return Err(ProblemDetails::new(
+                "https://example.com/probs/internal-error".to_string(),
+                "Internal Error".to_string(),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Parent ID is None when checking depth".to_string(),
+            ));
+        }
+    };
     let current_depth = match sqlx::query_scalar::<_, Option<i64>>(
         "SELECT MAX(depth) FROM closure_table WHERE descendant_id = ?",
     )
-    .bind(parent_id.unwrap())
+    .bind(parent_id_str)
     .fetch_one(db)
     .await
     {
@@ -123,7 +143,6 @@ pub async fn check_hierarchy_depth(
 
 /// Check hierarchy width constraint
 // @fdd-algo:fdd-resource-group-feature-group-management-algo-check-width:ph-3
-// fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-check-width-configured
 pub async fn check_hierarchy_width(
     db: &SqlitePool,
     parent_id: Option<&str>,
@@ -138,7 +157,18 @@ pub async fn check_hierarchy_width(
     // fdd-end fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-check-width-configured
 
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-width-configured
-    let max_w = max_width.unwrap();
+    let max_w = match max_width {
+        Some(w) => w,
+        None => {
+            // This should never happen due to check above, but handle explicitly for clarity
+            return Err(ProblemDetails::new(
+                "https://example.com/probs/internal-error".to_string(),
+                "Internal Error".to_string(),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Max width is None when checking width constraint".to_string(),
+            ));
+        }
+    };
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-check-root
     if parent_id.is_none() {
         // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-db-count-root-groups
@@ -182,10 +212,22 @@ pub async fn check_hierarchy_width(
 
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-not-root
     // fdd-begin fdd-resource-group-feature-group-management-algo-check-width:ph-3:inst-db-count-children
+    let parent_id_str = match parent_id {
+        Some(id) => id,
+        None => {
+            // This should never happen due to check above, but handle explicitly for clarity
+            return Err(ProblemDetails::new(
+                "https://example.com/probs/internal-error".to_string(),
+                "Internal Error".to_string(),
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Parent ID is None when checking width".to_string(),
+            ));
+        }
+    };
     let child_count = match sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM resource_groups WHERE parent_id = ?",
     )
-    .bind(parent_id.unwrap())
+    .bind(parent_id_str)
     .fetch_one(db)
     .await
     {

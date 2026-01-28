@@ -300,15 +300,29 @@ async fn setup_test_db() -> SqlitePool {
 cargo test --all-features
 ```
 
-### Coverage (Future)
+### Coverage
 
-**Tool**: `cargo-tarpaulin` or similar
+**Tool**: `cargo-tarpaulin`
+
+**Installation**:
+```bash
+cargo install cargo-tarpaulin
+```
 
 **Command**:
 ```bash
-cargo install cargo-tarpaulin
-cargo tarpaulin --out Html
+cargo tarpaulin --out Html --output-dir coverage
 ```
+
+**Coverage Threshold**:
+- **Minimum overall coverage**: 80%
+- **Minimum per-file coverage**: 70%
+- Coverage reports are generated in `coverage/` directory
+
+**CI Integration**:
+- Coverage is measured in CI via `.github/workflows/coverage.yml`
+- Coverage reports are uploaded to Codecov
+- Coverage threshold enforcement is recommended but not blocking by default
 
 ---
 
@@ -330,6 +344,7 @@ Agent MUST verify before implementation:
 - [ ] Tests cover domain logic, services, and API
 - [ ] Tests can run via `cargo test`
 - [ ] Performance tests verify latency requirements
+- [ ] Coverage meets threshold (80% overall, 70% per-file)
 
 **Self-test**:
 - [ ] Did I check all criteria?

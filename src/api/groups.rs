@@ -17,14 +17,33 @@ use crate::references::validation::check_group_has_references;
 use crate::utils::parse_rfc3339_timestamp;
 use std::collections::HashMap;
 
-/// Create a new resource group
+// Type alias for complex descendant record tuple
+type DescendantRecord = (String, String, String, Option<String>, Option<String>, String, String, i64);
+
+/// Create a new resource group.
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `type_code`: Type code (required, must exist)
+/// - `name`: Group name (required)
+/// - `external_id`: Optional external identifier
+/// - `parent_id`: Optional parent group ID
+///
+/// # Response
+///
+/// Returns `201 Created` with the created group data and `Location` header on success.
+/// Returns `400 Bad Request` with RFC-9457 Problem Details for validation errors.
+///
+/// # Errors
+///
+/// - `400 Bad Request`: Invalid type code, invalid parent-child type relationship, hierarchy depth/width constraint violation
+/// - `404 Not Found`: Type or parent group not found
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-create-group:ph-1
 // @fdd-req:fdd-resource-group-feature-group-management-req-create-group:ph-1
-// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-construct-create-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
-// Authentication handled by ApplicationId extractor
-// fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
 // fdd-begin fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-extract-body
 pub async fn create_group(
@@ -32,6 +51,7 @@ pub async fn create_group(
     ApplicationId(_application_id): ApplicationId,
     Json(body): Json<CreateGroupRequest>,
 ) -> impl IntoResponse {
+    // Authentication handled by ApplicationId extractor (ph-2:inst-authenticate)
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-validate-type-exists
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-exists
@@ -44,9 +64,7 @@ pub async fn create_group(
 
     match type_exists {
         Ok(true) => {
-            // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-type-exists
             // Type exists, continue
-            // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-type-exists
         }
         Ok(false) => {
             // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-not-found
@@ -102,9 +120,7 @@ pub async fn create_group(
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-get-allowed-parents
         match validate_type_compatibility(&db, &body.type_code, &parent_type_code).await {
             Ok(true) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-types-compatible
                 // Types compatible, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-types-compatible
             }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-incompatible
@@ -130,9 +146,7 @@ pub async fn create_group(
         const MAX_DEPTH: u32 = 10; // Default max depth
         match check_hierarchy_depth(&db, Some(parent_id), MAX_DEPTH).await {
             Ok(true) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-depth-ok
                 // Depth OK, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-depth-ok
             }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-depth-error
@@ -158,9 +172,7 @@ pub async fn create_group(
         // Width constraint is optional - checking with None (no max width configured)
         match check_hierarchy_width(&db, Some(parent_id), None).await {
             Ok(true) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
                 // Width OK, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
             }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
@@ -181,9 +193,7 @@ pub async fn create_group(
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width
     } else {
-        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-root-group
         // Root group (no parent) - skip validation checks
-        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-root-group
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-parent-provided
 
@@ -225,8 +235,8 @@ pub async fn create_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-group
 
     // @fdd-algo:fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4
-    // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-self-ref
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
+    // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-self-ref
     // Insert self-reference
     if let Err(e) = sqlx::query(
         "INSERT INTO closure_table (ancestor_id, descendant_id, depth) VALUES (?, ?, 0)",
@@ -248,6 +258,8 @@ pub async fn create_group(
         // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-db-get-parent-ancestors
         // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-for-each-ancestor
         // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-ancestor-path
+        // Insert paths from all parent ancestors (excluding self-reference to avoid duplicate with direct parent)
+        // This includes the parent itself (from its self-reference) and all its ancestors
         if let Err(e) = sqlx::query(
             "INSERT INTO closure_table (ancestor_id, descendant_id, depth)
              SELECT ancestor_id, ?, depth + 1
@@ -267,28 +279,11 @@ pub async fn create_group(
         // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-for-each-ancestor
         // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-db-get-parent-ancestors
 
-        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-direct-parent
-        if let Err(e) = sqlx::query(
-            "INSERT INTO closure_table (ancestor_id, descendant_id, depth) VALUES (?, ?, 1)",
-        )
-        .bind(parent_id)
-        .bind(&group_id)
-        .execute(&mut *tx)
-        .await
-        {
-            let _ = tx.rollback().await;
-            return AppError::InternalError(format!("Failed to update closure table: {}", e))
-                .into_response();
-        }
-        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-direct-parent
+        // Note: Direct parent path (parent_id -> group_id, depth=1) is already inserted above
+        // from the parent's self-reference (parent_id -> parent_id, depth=0) + 1 = depth=1
+        // So we don't need to insert it again here
     } else {
-        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-root-group
-        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-self-ref-only
-        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure-root
         // Root group - only self-reference inserted (already done above)
-        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure-root
-        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-self-ref-only
-        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-root-group
     }
     // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-check-parent-provided
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
@@ -326,11 +321,11 @@ pub async fn create_group(
         parent_id: group_record.4,
         created_at: match parse_rfc3339_timestamp(&group_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&group_record.6) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created
@@ -354,24 +349,34 @@ pub async fn create_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
 }
 
-/// Get a resource group by ID
+/// Get a resource group by ID.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+///
+/// # Response
+///
+/// Returns `200 OK` with group data on success.
+/// Returns `404 Not Found` if group does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-get-group:ph-1
 // @fdd-req:fdd-resource-group-feature-group-management-req-get-group:ph-1
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-construct-get-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
-// Authentication handled by ApplicationId extractor
-// fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-id
-// Path extractor handles ID extraction
-// fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-id
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
 pub async fn get_group(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
+    // Authentication handled by ApplicationId extractor (ph-2:inst-authenticate)
+    // Path extractor handles ID extraction (ph-1:inst-extract-id)
+    // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
+    // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
         "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
@@ -403,6 +408,7 @@ pub async fn get_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
 
+    // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-group-found
     let group = ResourceGroup {
         id: group_record.0,
         type_code: group_record.1,
@@ -411,23 +417,43 @@ pub async fn get_group(
         parent_id: group_record.4,
         created_at: match parse_rfc3339_timestamp(&group_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&group_record.6) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
-    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-type
+    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-group-found
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-return-type
     (StatusCode::OK, Json(GroupResponse::from(group))).into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-return-type
-    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-code
     // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
 }
 
-/// Update a resource group
+/// Update a resource group.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `name`: Optional new group name
+/// - `external_id`: Optional new external identifier
+///
+/// # Response
+///
+/// Returns `200 OK` with updated group data on success.
+/// Returns `404 Not Found` if group does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-update-group:ph-1
 // @fdd-req:fdd-resource-group-feature-group-management-req-update-group:ph-1
 // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
@@ -519,11 +545,11 @@ pub async fn update_group(
         parent_id: group_record.4,
         created_at: match parse_rfc3339_timestamp(&group_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&group_record.6) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-updated
@@ -536,24 +562,36 @@ pub async fn update_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 }
 
-/// Delete a resource group
+/// Delete a resource group.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+///
+/// # Response
+///
+/// Returns `204 No Content` on successful deletion.
+/// Returns `404 Not Found` if group does not exist.
+/// Returns `409 Conflict` if group has children or active references.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `409 Conflict`: Group has children or active references
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-delete-group:ph-1
 // @fdd-req:fdd-resource-group-feature-group-management-req-delete-group:ph-1
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-construct-delete-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
-// Authentication handled by ApplicationId extractor
-// fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
-// Path extractor handles ID extraction
-// fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
-// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
 pub async fn delete_group(
     State(db): State<SqlitePool>,
     ApplicationId(_application_id): ApplicationId,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
+    // Authentication handled by ApplicationId extractor (ph-2:inst-authenticate)
+    // Path extractor handles ID extraction (ph-1:inst-extract-id)
+    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
+    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
     let group_exists = match sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM resource_groups WHERE id = ?)",
     )
@@ -580,10 +618,8 @@ pub async fn delete_group(
         // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-not-found
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
-    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-group-found
-    // Group found, continue
-    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-group-found
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
+    // Group found, continue (ph-1:inst-group-found)
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-children
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-children-exist
@@ -613,10 +649,8 @@ pub async fn delete_group(
         // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-children-error
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-children-exist
-    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-children
-    // No children, continue
-    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-children
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-children
+    // No children, continue (ph-1:inst-no-children)
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-references
     // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-db-count-references
@@ -639,9 +673,7 @@ pub async fn delete_group(
             // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-references-exist
         }
         Ok(false) => {
-            // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-references
-            // No references, continue
-            // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-references
+            // No references, continue (ph-1:inst-no-references)
         }
         Err(e) => {
             return AppError::InternalError(format!("Database error checking references: {}", e)).into_response();
@@ -697,11 +729,31 @@ pub async fn delete_group(
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-return-deleted
     StatusCode::NO_CONTENT.into_response()
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-return-deleted
-    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
 }
 
-/// Move a resource group subtree to a new parent
+/// Move a resource group subtree to a new parent.
+///
+/// # Parameters
+///
+/// - `id`: Group ID to move (path parameter, UUID)
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `new_parent_id`: Optional new parent group ID (None to make root)
+///
+/// # Response
+///
+/// Returns `200 OK` on successful move.
+/// Returns `400 Bad Request` if move would create a cycle or violate type compatibility.
+///
+/// # Errors
+///
+/// - `400 Bad Request`: Cycle detected, invalid type compatibility, hierarchy constraint violation
+/// - `404 Not Found`: Group or new parent not found
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-move-subtree:ph-1
 // @fdd-req:fdd-resource-group-feature-group-management-req-move-subtree:ph-1
 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-extract-params
@@ -785,9 +837,7 @@ pub async fn move_group(
                 // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-cycle-error
             }
             Ok(false) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-no-cycle
                 // No cycle detected, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-no-cycle
             }
             Err(e) => {
                 return e.into_response() as axum::response::Response;
@@ -820,9 +870,7 @@ pub async fn move_group(
         const MAX_DEPTH: u32 = 10;
         match check_hierarchy_depth(&db, Some(new_parent_id), MAX_DEPTH).await {
             Ok(true) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-depth-ok
                 // Depth OK, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-depth-ok
             }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-depth-error
@@ -848,9 +896,7 @@ pub async fn move_group(
         // Width constraint is optional - checking with None (no max width configured)
         match check_hierarchy_width(&db, Some(new_parent_id), None).await {
             Ok(true) => {
-                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
                 // Width OK, continue
-                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
             }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-width-error
@@ -974,15 +1020,12 @@ async fn rebuild_closure_subtree(
     // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-delete-old-paths
     // Delete old paths for subtree (using the IDs we collected)
     for subtree_id in &subtree_ids {
-        if let Err(e) = sqlx::query(
+        sqlx::query(
             "DELETE FROM closure_table WHERE descendant_id = ?",
         )
         .bind(subtree_id)
         .execute(&mut **tx)
-        .await
-        {
-            return Err(e);
-        }
+        .await?;
     }
     // fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-delete-old-paths
 
@@ -1013,7 +1056,7 @@ async fn rebuild_closure_subtree(
         // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-check-has-parent
         if let Some(pid) = parent_id {
             // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-db-get-parent-ancestors
-            // Get parent's ancestors
+            // Get parent's ancestors (includes parent's self-reference and all its ancestors)
             let parent_ancestors: Vec<(String, i64)> = sqlx::query_as::<_, (String, i64)>(
                 "SELECT ancestor_id, depth FROM closure_table WHERE descendant_id = ?",
             )
@@ -1024,6 +1067,8 @@ async fn rebuild_closure_subtree(
 
             // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-for-each-ancestor
             // Insert paths from all ancestors to this group
+            // Note: This includes the parent itself (from its self-reference: parent_id -> parent_id, depth=0)
+            // which becomes (parent_id -> subtree_group_id, depth=1), so we don't need to insert it separately
             for (ancestor_id, ancestor_depth) in parent_ancestors {
                 // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-calculate-relative-depth
                 let relative_depth = ancestor_depth + 1;
@@ -1041,16 +1086,9 @@ async fn rebuild_closure_subtree(
             }
             // fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-for-each-ancestor
 
-            // fdd-begin fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-insert-direct-parent
-            // Insert direct parent path
-            sqlx::query(
-                "INSERT INTO closure_table (ancestor_id, descendant_id, depth) VALUES (?, ?, 1)",
-            )
-            .bind(&pid)
-            .bind(&subtree_group_id)
-            .execute(&mut **tx)
-            .await?;
-            // fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-insert-direct-parent
+            // Note: Direct parent path (parent_id -> subtree_group_id, depth=1) is already inserted above
+            // from the parent's self-reference (parent_id -> parent_id, depth=0) + 1 = depth=1
+            // So we don't need to insert it again here
         }
         // fdd-end fdd-resource-group-feature-group-management-algo-rebuild-closure-subtree:ph-4:inst-check-has-parent
     }
@@ -1075,7 +1113,24 @@ pub struct DescendantsQuery {
     pub max_width: Option<i64>,
 }
 
-/// Query ancestors of a resource group
+/// Query ancestors of a resource group.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+/// - `max_depth`: Optional query parameter to limit ancestor depth
+///
+/// # Response
+///
+/// Returns `200 OK` with an array of ancestor groups ordered by depth (closest first).
+/// Returns `404 Not Found` if group does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `400 Bad Request`: Invalid max_depth parameter
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-construct-ancestors-request
@@ -1217,7 +1272,25 @@ pub async fn query_ancestors(
     // fdd-end fdd-resource-group-feature-hierarchy-queries-flow-query-ancestors:ph-1:inst-receive-request
 }
 
-/// Query descendants of a resource group
+/// Query descendants of a resource group.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+/// - `max_depth`: Optional query parameter to limit descendant depth
+/// - `max_width`: Optional query parameter to limit width at each level
+///
+/// # Response
+///
+/// Returns `200 OK` with an array of descendant groups ordered by depth and name.
+/// Returns `404 Not Found` if group does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `400 Bad Request`: Invalid max_depth or max_width parameter
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-hierarchy-queries-flow-query-descendants:ph-2:inst-construct-descendants-request
@@ -1357,10 +1430,10 @@ pub async fn query_descendants(
         // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-width-provided
         // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-group-by-depth
         // Group by depth level
-        let mut by_depth: HashMap<i64, Vec<(String, String, String, Option<String>, Option<String>, String, String, i64)>> = HashMap::new();
+        let mut by_depth: HashMap<i64, Vec<DescendantRecord>> = HashMap::new();
         for record in descendants {
             let depth = record.7;
-            by_depth.entry(depth).or_insert_with(Vec::new).push(record);
+            by_depth.entry(depth).or_default().push(record);
         }
         // fdd-end fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-group-by-depth
 
@@ -1369,8 +1442,14 @@ pub async fn query_descendants(
         let mut depths: Vec<i64> = by_depth.keys().cloned().collect();
         depths.sort();
         for depth in depths {
-            let mut groups_at_depth = by_depth.remove(&depth)
-                .expect("Depth key should exist since we just collected keys from by_depth");
+            let mut groups_at_depth = match by_depth.remove(&depth) {
+                Some(groups) => groups,
+                None => {
+                    // This should never happen since we collected keys from by_depth
+                    // But handle gracefully to avoid panic
+                    continue;
+                }
+            };
             // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-check-width-violation
             if groups_at_depth.len() as i64 > max_width {
                 // fdd-begin fdd-resource-group-feature-hierarchy-queries-algo-apply-width-constraint:ph-3:inst-limit-width

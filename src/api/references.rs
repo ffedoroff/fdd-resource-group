@@ -13,7 +13,31 @@ use crate::error::{AppError, ProblemDetails};
 use crate::references::{CreateReferenceRequest, ReferenceResponse};
 use crate::utils::parse_rfc3339_timestamp;
 
-/// Create a new reference for a resource group
+/// Create a reference to an external resource.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `external_resource_id`: External resource identifier (required)
+/// - `external_resource_type`: External resource type (required)
+///
+/// # Response
+///
+/// Returns `201 Created` with reference data and `Location` header on success.
+/// Returns `404 Not Found` if group does not exist.
+/// Returns `409 Conflict` if reference already exists.
+///
+/// # Errors
+///
+/// - `400 Bad Request`: Invalid external_resource_id or external_resource_type
+/// - `404 Not Found`: Group ID does not exist
+/// - `409 Conflict`: Reference already exists (same group_id, external_resource_id, external_resource_type)
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-reference-management-flow-create-reference:ph-1
 // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-extract-params
@@ -159,7 +183,7 @@ pub async fn create_reference(
         external_resource_type: reference_record.3,
         created_at: match parse_rfc3339_timestamp(&reference_record.4) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
     // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-db-select-created
@@ -180,7 +204,22 @@ pub async fn create_reference(
     // fdd-end fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-receive-request
 }
 
-/// List all references for a resource group
+/// List references for a group.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+///
+/// # Response
+///
+/// Returns `200 OK` with an array of references for the group.
+/// Returns `404 Not Found` if group does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID does not exist
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-reference-management-flow-list-references:ph-1
 // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-extract-id
@@ -260,7 +299,23 @@ pub async fn list_references(
     // fdd-end fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-receive-request
 }
 
-/// Delete a reference
+/// Delete a reference.
+///
+/// # Parameters
+///
+/// - `id`: Group ID (path parameter, UUID)
+/// - `reference_id`: Reference ID (path parameter, UUID)
+///
+/// # Response
+///
+/// Returns `204 No Content` on successful deletion.
+/// Returns `404 Not Found` if group or reference does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Group ID or reference ID does not exist
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
 // @fdd-flow:fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1
 // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-reference-management-flow-delete-reference:ph-1:inst-extract-params

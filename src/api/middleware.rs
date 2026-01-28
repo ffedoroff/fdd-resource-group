@@ -58,9 +58,20 @@ pub async fn auth_middleware(
     }
 
     // Extract token string
-    let token = auth_header.strip_prefix("Bearer ")
-        .expect("Bearer prefix already checked")
-        .trim();
+    let token = match auth_header.strip_prefix("Bearer ") {
+        Some(token) => token.trim(),
+        None => {
+            // This should never happen since we checked starts_with("Bearer ") above
+            // But handle gracefully to avoid panic
+            return ProblemDetails::new(
+                "https://example.com/probs/invalid-token-format".to_string(),
+                "Invalid Token Format".to_string(),
+                StatusCode::UNAUTHORIZED,
+                "Authorization header must be in format: Bearer <token>".to_string(),
+            )
+            .into_response();
+        }
+    };
 
     // Check if token is empty
     if token.is_empty() {

@@ -1,3 +1,5 @@
+// @fdd-algo:fdd-resource-group-feature-rest-api-foundation-algo-generate-openapi:ph-4
+// @fdd-req:fdd-resource-group-feature-rest-api-foundation-req-openapi:ph-4
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-algo-generate-openapi:ph-4:inst-init-openapi
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-req-openapi:ph-4:inst-init-openapi
 use axum::{

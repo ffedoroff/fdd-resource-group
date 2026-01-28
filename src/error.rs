@@ -1,3 +1,5 @@
+// @fdd-algo:fdd-resource-group-feature-rest-api-foundation-algo-format-problem-details:ph-3
+// @fdd-req:fdd-resource-group-feature-rest-api-foundation-req-error-formatting:ph-3
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-algo-format-problem-details:ph-3:inst-init-object
 // fdd-begin fdd-resource-group-feature-rest-api-foundation-req-error-formatting:ph-3:inst-format-error
 use axum::{
@@ -62,6 +64,18 @@ impl IntoResponse for ProblemDetails {
             body,
         )
             .into_response()
+    }
+}
+
+impl IntoResponse for Box<ProblemDetails> {
+    fn into_response(self) -> Response {
+        (*self).into_response()
+    }
+}
+
+impl From<Box<ProblemDetails>> for ProblemDetails {
+    fn from(err: Box<ProblemDetails>) -> Self {
+        *err
     }
 }
 

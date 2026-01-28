@@ -4,6 +4,7 @@ use crate::error::ProblemDetails;
 use axum::http::StatusCode;
 
 /// Validate type code format: 1-63 characters, no spaces
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-validate-code-format:ph-2
 pub fn validate_type_code_format(code: &str) -> Result<(), Box<ProblemDetails>> {
     if code.is_empty() {
         return Err(Box::new(ProblemDetails::new(
@@ -51,6 +52,7 @@ pub async fn check_type_code_exists(
 }
 
 /// Validate that all parent types exist
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-validate-parent-types:ph-2
 pub async fn validate_parent_types(
     db: &sqlx::SqlitePool,
     parent_type_codes: &[String],
@@ -85,6 +87,7 @@ pub async fn validate_parent_types(
 }
 
 /// Check if type is owned by the given application
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-check-ownership:ph-2
 pub async fn check_type_ownership(
     db: &sqlx::SqlitePool,
     type_code: &str,
@@ -102,6 +105,7 @@ pub async fn check_type_ownership(
 }
 
 /// Check if type is in use (has resource groups)
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-check-type-in-use:ph-1
 pub async fn check_type_in_use(
     db: &sqlx::SqlitePool,
     type_code: &str,

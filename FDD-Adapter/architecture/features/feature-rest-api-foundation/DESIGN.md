@@ -42,14 +42,13 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 - Invalid request format results in 400 Bad Request with RFC-9457 details
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request with Bearer token in Authorization header - `inst-construct-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware extracts Bearer token from Authorization header - `inst-extract-token`
-4. [x] - `ph-2` - **IF** Authorization header is missing - `inst-check-header-present`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware extracts Bearer token from Authorization header - `inst-extract-token`
+3. [x] - `ph-2` - **IF** Authorization header is missing - `inst-check-header-present`
    1. [x] - `ph-2` - API: RETURN 401 Unauthorized with RFC-9457 Problem Details (type: "https://example.com/probs/unauthorized", title: "Authentication Required") - `inst-return-401-missing`
-5. [x] - `ph-2` - **ELSE IF** Bearer token format is invalid - `inst-check-token-format`
+4. [x] - `ph-2` - **ELSE IF** Bearer token format is invalid - `inst-check-token-format`
    1. [x] - `ph-2` - API: RETURN 401 Unauthorized with RFC-9457 Problem Details (type: "https://example.com/probs/invalid-token-format", title: "Invalid Token Format") - `inst-return-401-format`
-6. [x] - `ph-2` - **ELSE** - `inst-validate-token`
+5. [x] - `ph-2` - **ELSE** - `inst-validate-token`
    1. [x] - `ph-2` - DB: SELECT access_tokens WHERE token_hash = SHA256(token) AND expires_at > NOW() AND revoked_at IS NULL - `inst-db-lookup-token`
    2. [x] - `ph-2` - **IF** token not found or expired - `inst-check-token-valid`
       1. [x] - `ph-2` - API: RETURN 401 Unauthorized with RFC-9457 Problem Details (type: "https://example.com/probs/invalid-token", title: "Invalid or Expired Token") - `inst-return-401-invalid`
@@ -91,8 +90,6 @@ The REST API Foundation feature solves the problem of exposing resource group ma
 6. [x] - `ph-3` - **ELSE** (server error, 500 Internal Server Error) - `inst-server-error`
    1. [x] - `ph-3` - Format RFC-9457 Problem Details with type: "https://example.com/probs/internal-error", status: 500, detail: generic error message (no sensitive details) - `inst-format-server-error`
 7. [x] - `ph-3` - API: RETURN HTTP response with Content-Type: application/problem+json and RFC-9457 body - `inst-return-error-response`
-8. [ ] - `ph-1` - Application Service receives error response - `inst-receive-error`
-9. [ ] - `ph-1` - Application Service parses RFC-9457 Problem Details from response body - `inst-parse-error`
 <!-- fdd-id-content -->
 
 ## C. Algorithms (FDL)

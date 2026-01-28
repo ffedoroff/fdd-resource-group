@@ -20,6 +20,10 @@ pub struct AppState {
     pub db: SqlitePool,
 }
 
+// @fdd-req:fdd-resource-group-feature-rest-api-foundation-req-http-server:ph-1
+// @fdd-flow:fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-1
+// fdd-begin fdd-resource-group-feature-rest-api-foundation-req-http-server:ph-1:inst-route-registration
+// fdd-begin fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-1:inst-route-request
 /// Create the application router (used by main.rs and tests)
 pub fn create_app(db: SqlitePool) -> Router {
     let app_state = AppState { db };
@@ -57,6 +61,8 @@ pub fn create_app(db: SqlitePool) -> Router {
         .merge(protected_routes)
         .with_state(app_state)
 }
+// fdd-end fdd-resource-group-feature-rest-api-foundation-flow-authenticated-request:ph-1:inst-route-request
+// fdd-end fdd-resource-group-feature-rest-api-foundation-req-http-server:ph-1:inst-route-registration
 
 async fn health_check() -> impl IntoResponse {
     (StatusCode::OK, "OK")

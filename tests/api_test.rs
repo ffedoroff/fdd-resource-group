@@ -33,6 +33,8 @@ async fn test_health_check() {
     assert_eq!(resp.status(), StatusCode::OK);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-openapi-endpoint:ph-4
+// Tests success scenario: OpenAPI specification accessible via GET /openapi.yaml endpoint
 #[tokio::test]
 async fn test_openapi_endpoint() {
     let app = create_test_app().await;

@@ -21,7 +21,32 @@ use crate::types::validation::{
 };
 use crate::utils::parse_rfc3339_timestamp;
 
-/// Create a new resource group type
+/// Create a new resource group type.
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `code`: Type code (1-63 characters, no spaces, case-insensitive unique)
+/// - `allowed_parent_types`: Array of allowed parent type codes
+///
+/// # Response
+///
+/// Returns `201 Created` with the created type data and `Location` header on success.
+/// Returns `400 Bad Request` with RFC-9457 Problem Details for validation errors.
+/// Returns `409 Conflict` if type code already exists.
+///
+/// # Errors
+///
+/// - `400 Bad Request`: Invalid type code format or invalid parent type codes
+/// - `409 Conflict`: Type code already exists
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database or serialization errors
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-create-type:ph-1
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-create-type:ph-2
+// @fdd-req:fdd-resource-group-feature-type-management-req-create-type:ph-1
+// @fdd-req:fdd-resource-group-feature-type-management-req-create-type:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-validate-code-format:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-validate-parent-types:ph-2
 // fdd-begin fdd-resource-group-feature-type-management-req-create-type:ph-1:inst-extract-body
 // fdd-begin fdd-resource-group-feature-type-management-flow-create-type:ph-1:inst-extract-body
 pub async fn create_type(
@@ -124,11 +149,11 @@ pub async fn create_type(
         owner_type: type_record.3,
         created_at: match parse_rfc3339_timestamp(&type_record.4) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&type_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
     // fdd-end fdd-resource-group-feature-type-management-flow-create-type:ph-1:inst-db-select-created
@@ -146,7 +171,23 @@ pub async fn create_type(
 // fdd-end fdd-resource-group-feature-type-management-flow-create-type:ph-1:inst-extract-body
 // fdd-end fdd-resource-group-feature-type-management-req-create-type:ph-1:inst-extract-body
 
-/// Get a resource group type by code
+/// Get a resource group type by code.
+///
+/// # Parameters
+///
+/// - `code`: Type code (path parameter)
+///
+/// # Response
+///
+/// Returns `200 OK` with type data on success.
+/// Returns `404 Not Found` if type does not exist.
+///
+/// # Errors
+///
+/// - `404 Not Found`: Type code does not exist
+/// - `500 Internal Server Error`: Database errors
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-get-type:ph-1
+// @fdd-req:fdd-resource-group-feature-type-management-req-get-type:ph-1
 // fdd-begin fdd-resource-group-feature-type-management-req-get-type:ph-1:inst-extract-code
 // fdd-begin fdd-resource-group-feature-type-management-flow-get-type:ph-1:inst-extract-code
 pub async fn get_type(
@@ -195,11 +236,11 @@ pub async fn get_type(
         owner_type: type_record.3,
         created_at: match parse_rfc3339_timestamp(&type_record.4) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&type_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
 
@@ -210,7 +251,36 @@ pub async fn get_type(
 // fdd-end fdd-resource-group-feature-type-management-flow-get-type:ph-1:inst-extract-code
 // fdd-end fdd-resource-group-feature-type-management-req-get-type:ph-1:inst-extract-code
 
-/// Update a resource group type
+/// Update a resource group type.
+///
+/// # Parameters
+///
+/// - `code`: Type code (path parameter)
+///
+/// # Request
+///
+/// Accepts a JSON body with:
+/// - `allowed_parent_types`: Optional array of allowed parent type codes
+///
+/// # Response
+///
+/// Returns `200 OK` with updated type data on success.
+/// Returns `404 Not Found` if type does not exist.
+/// Returns `403 Forbidden` if caller is not the type owner.
+///
+/// # Errors
+///
+/// - `400 Bad Request`: Invalid parent type codes
+/// - `403 Forbidden`: Caller is not the type owner
+/// - `404 Not Found`: Type code does not exist
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-update-type:ph-1
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-update-type:ph-2
+// @fdd-req:fdd-resource-group-feature-type-management-req-update-type:ph-1
+// @fdd-req:fdd-resource-group-feature-type-management-req-update-type:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-check-ownership:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-validate-parent-types:ph-2
 // fdd-begin fdd-resource-group-feature-type-management-req-update-type:ph-1:inst-extract-params
 // fdd-begin fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-extract-params
 pub async fn update_type(
@@ -332,11 +402,11 @@ pub async fn update_type(
         owner_type: updated_record.3,
         created_at: match parse_rfc3339_timestamp(&updated_record.4) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
         updated_at: match parse_rfc3339_timestamp(&updated_record.5) {
             Ok(dt) => dt,
-            Err(e) => return e.into_response(),
+            Err(e) => return (*e).into_response(),
         },
     };
     // fdd-end fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-db-select-updated
@@ -349,7 +419,32 @@ pub async fn update_type(
 // fdd-end fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-extract-params
 // fdd-end fdd-resource-group-feature-type-management-req-update-type:ph-1:inst-extract-params
 
-/// Delete a resource group type
+/// Delete a resource group type.
+///
+/// # Parameters
+///
+/// - `code`: Type code (path parameter)
+///
+/// # Response
+///
+/// Returns `204 No Content` on successful deletion.
+/// Returns `404 Not Found` if type does not exist.
+/// Returns `403 Forbidden` if caller is not the type owner.
+/// Returns `409 Conflict` if type is in use by existing groups.
+///
+/// # Errors
+///
+/// - `403 Forbidden`: Caller is not the type owner
+/// - `404 Not Found`: Type code does not exist
+/// - `409 Conflict`: Type is in use by existing groups
+/// - `401 Unauthorized`: Missing or invalid bearer token
+/// - `500 Internal Server Error`: Database errors
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-delete-type:ph-1
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-delete-type:ph-2
+// @fdd-req:fdd-resource-group-feature-type-management-req-delete-type:ph-1
+// @fdd-req:fdd-resource-group-feature-type-management-req-delete-type:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-check-ownership:ph-2
+// @fdd-algo:fdd-resource-group-feature-type-management-algo-check-type-in-use:ph-1
 // fdd-begin fdd-resource-group-feature-type-management-req-delete-type:ph-1:inst-extract-code
 // fdd-begin fdd-resource-group-feature-type-management-flow-delete-type:ph-1:inst-extract-code
 pub async fn delete_type(
@@ -451,7 +546,17 @@ pub async fn delete_type(
 // fdd-end fdd-resource-group-feature-type-management-flow-delete-type:ph-1:inst-extract-code
 // fdd-end fdd-resource-group-feature-type-management-req-delete-type:ph-1:inst-extract-code
 
-/// List all resource group types
+/// List all resource group types.
+///
+/// # Response
+///
+/// Returns `200 OK` with an array of all resource group types, ordered by code.
+///
+/// # Errors
+///
+/// - `500 Internal Server Error`: Database errors
+// @fdd-flow:fdd-resource-group-feature-type-management-flow-list-types:ph-1
+// @fdd-req:fdd-resource-group-feature-type-management-req-list-types:ph-1
 // fdd-begin fdd-resource-group-feature-type-management-req-list-types:ph-1:inst-process-list
 // fdd-begin fdd-resource-group-feature-type-management-flow-list-types:ph-1:inst-process-list
 pub async fn list_types(State(db): State<SqlitePool>) -> impl IntoResponse {

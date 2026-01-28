@@ -39,6 +39,8 @@ async fn test_handler() -> impl IntoResponse {
     (StatusCode::OK, "OK")
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-missing-header:ph-2
+// Tests error scenario: Missing bearer token results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_missing_header() {
     let db = setup_test_db().await;
@@ -58,6 +60,8 @@ async fn test_auth_middleware_missing_header() {
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-invalid-format:ph-2
+// Tests error scenario: Invalid bearer token format results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_invalid_format() {
     let db = setup_test_db().await;
@@ -78,6 +82,8 @@ async fn test_auth_middleware_invalid_format() {
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-empty-token:ph-2
+// Tests error scenario: Empty bearer token results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_empty_token() {
     let db = setup_test_db().await;
@@ -98,6 +104,8 @@ async fn test_auth_middleware_empty_token() {
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-token-not-found:ph-2
+// Tests error scenario: Invalid token results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_token_not_found() {
     let db = setup_test_db().await;
@@ -118,6 +126,8 @@ async fn test_auth_middleware_token_not_found() {
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-valid-token:ph-2
+// Tests success scenario: Application provides valid bearer token and receives successful response
 #[tokio::test]
 async fn test_auth_middleware_valid_token() {
     let db = setup_test_db().await;
@@ -146,6 +156,8 @@ async fn test_auth_middleware_valid_token() {
     assert_eq!(resp.status(), StatusCode::OK);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-expired-token:ph-2
+// Tests error scenario: Expired token results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_expired_token() {
     let db = setup_test_db().await;
@@ -185,6 +197,8 @@ async fn test_auth_middleware_expired_token() {
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 }
 
+// @fdd-test:fdd-resource-group-feature-rest-api-foundation-test-auth-revoked-token:ph-2
+// Tests error scenario: Revoked token results in 401 Unauthorized
 #[tokio::test]
 async fn test_auth_middleware_revoked_token() {
     let db = setup_test_db().await;
@@ -195,9 +209,9 @@ async fn test_auth_middleware_revoked_token() {
     let token_hash = format!("{:x}", hasher.finalize());
 
     // Create revoked token
-    let expires_at = Utc::now() + chrono::Duration::days(1);
-    let revoked_at = Utc::now();
     let created_at = Utc::now();
+    let expires_at = created_at + chrono::Duration::days(1);
+    let revoked_at = created_at + chrono::Duration::seconds(1);
     sqlx::query(
         "INSERT INTO access_tokens (token_hash, application_id, expires_at, revoked_at, created_at) VALUES (?, ?, ?, ?, ?)"
     )

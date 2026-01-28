@@ -43,14 +43,13 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /types with JSON body (code, allowed_parent_types) - `inst-construct-create-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token in Authorization header - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [x] - `ph-1` - Route handler receives request and extracts JSON body - `inst-extract-body`
-5. [x] - `ph-2` - Validate type code format: length 1-63 characters, no spaces, case-insensitive - `inst-validate-code-format`
-6. [x] - `ph-2` - **IF** type code format is invalid - `inst-check-code-format`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token in Authorization header - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+3. [x] - `ph-1` - Route handler receives request and extracts JSON body - `inst-extract-body`
+4. [x] - `ph-2` - Validate type code format: length 1-63 characters, no spaces, case-insensitive - `inst-validate-code-format`
+5. [x] - `ph-2` - **IF** type code format is invalid - `inst-check-code-format`
    1. [x] - `ph-3` - API: RETURN 400 Bad Request with RFC-9457 Problem Details (type: "https://example.com/probs/validation-error", detail: "Type code must be 1-63 characters with no spaces") - `inst-return-code-format-error`
-7. [x] - `ph-2` - **ELSE** - `inst-code-format-valid`
+6. [x] - `ph-2` - **ELSE** - `inst-code-format-valid`
    1. [x] - `ph-2` - Normalize type code to uppercase for uniqueness check - `inst-normalize-code`
    2. [x] - `ph-2` - DB: SELECT code FROM resource_group_types WHERE UPPER(code) = UPPER(?) - `inst-db-check-duplicate`
    3. [x] - `ph-2` - **IF** type code already exists (case-insensitive) - `inst-check-duplicate`
@@ -84,14 +83,13 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types/{code} - `inst-construct-get-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
-5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+3. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
+4. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+5. [x] - `ph-1` - **IF** type not found - `inst-check-found`
    1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details (type: "https://example.com/probs/not-found", detail: "Type not found: {code}") - `inst-return-not-found`
-7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+6. [x] - `ph-1` - **ELSE** - `inst-type-found`
    1. [x] - `ph-1` - API: RETURN 200 OK with JSON body containing type data (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) - `inst-return-type`
 <!-- fdd-id-content -->
 
@@ -112,14 +110,13 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: PATCH /types/{code} with JSON body (allowed_parent_types) - `inst-construct-update-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [x] - `ph-1` - Route handler extracts type code from path parameter and JSON body - `inst-extract-params`
-5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+3. [x] - `ph-1` - Route handler extracts type code from path parameter and JSON body - `inst-extract-params`
+4. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+5. [x] - `ph-1` - **IF** type not found - `inst-check-found`
    1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
-7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+6. [x] - `ph-1` - **ELSE** - `inst-type-found`
    1. [x] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
       1. [x] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (type: "https://example.com/probs/forbidden", detail: "Only type owner can modify type") - `inst-return-forbidden`
    2. [x] - `ph-2` - **ELSE** - `inst-is-owner`
@@ -151,14 +148,13 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /types/{code} - `inst-construct-delete-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
-4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
-5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
-6. [x] - `ph-1` - **IF** type not found - `inst-check-found`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
+3. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
+4. [x] - `ph-1` - DB: SELECT * FROM resource_group_types WHERE code = ? - `inst-db-select-type`
+5. [x] - `ph-1` - **IF** type not found - `inst-check-found`
    1. [x] - `ph-3` - API: RETURN 404 Not Found with RFC-9457 Problem Details - `inst-return-not-found`
-7. [x] - `ph-1` - **ELSE** - `inst-type-found`
+6. [x] - `ph-1` - **ELSE** - `inst-type-found`
    1. [x] - `ph-2` - **IF** application_id != type.owner_id - `inst-check-owner`
       1. [x] - `ph-3` - API: RETURN 403 Forbidden with RFC-9457 Problem Details (detail: "Only type owner can delete type") - `inst-return-forbidden`
    2. [x] - `ph-2` - **ELSE** - `inst-is-owner`
@@ -184,12 +180,11 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types - `inst-construct-list-request`
-2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
-3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
-4. [x] - `ph-1` - Route handler processes list request - `inst-process-list`
-5. [x] - `ph-1` - DB: SELECT * FROM resource_group_types ORDER BY code - `inst-db-select-all`
-6. [x] - `ph-1` - API: RETURN 200 OK with JSON array containing all type data - `inst-return-list`
+1. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
+2. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
+3. [x] - `ph-1` - Route handler processes list request - `inst-process-list`
+4. [x] - `ph-1` - DB: SELECT * FROM resource_group_types ORDER BY code - `inst-db-select-all`
+5. [x] - `ph-1` - API: RETURN 200 OK with JSON array containing all type data - `inst-return-list`
 <!-- fdd-id-content -->
 
 ## C. Algorithms (FDL)
