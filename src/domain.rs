@@ -35,6 +35,7 @@ impl ResourceGroupType {
 }
 
 /// Resource Group domain entity
+// @fdd-state:fdd-resource-group-feature-group-management-state-group:ph-1
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResourceGroup {
     pub id: String,

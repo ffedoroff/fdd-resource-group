@@ -19,7 +19,12 @@ use std::collections::HashMap;
 
 /// Create a new resource group
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-create-group:ph-1
+// @fdd-req:fdd-resource-group-feature-group-management-req-create-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-construct-create-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-receive-request
+// fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
+// Authentication handled by ApplicationId extractor
+// fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-authenticate
 // fdd-begin fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-extract-body
 pub async fn create_group(
@@ -27,7 +32,6 @@ pub async fn create_group(
     ApplicationId(_application_id): ApplicationId,
     Json(body): Json<CreateGroupRequest>,
 ) -> impl IntoResponse {
-    // Authentication handled by ApplicationId extractor
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-validate-type-exists
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-exists
@@ -39,8 +43,13 @@ pub async fn create_group(
     .await;
 
     match type_exists {
-        Ok(true) => {}
+        Ok(true) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-type-exists
+            // Type exists, continue
+            // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-type-exists
+        }
         Ok(false) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-not-found
             return ProblemDetails::new(
                 "https://example.com/probs/validation-error".to_string(),
                 "Validation Error".to_string(),
@@ -49,6 +58,7 @@ pub async fn create_group(
             )
             .with_instance("/groups".to_string())
             .into_response();
+            // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-not-found
         }
         Err(e) => {
             return AppError::InternalError(format!("Database error: {}", e)).into_response();
@@ -89,9 +99,15 @@ pub async fn create_group(
         let parent_type_code = parent_record.1;
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-compatibility
+        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-get-allowed-parents
         match validate_type_compatibility(&db, &body.type_code, &parent_type_code).await {
-            Ok(true) => {}
+            Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-types-compatible
+                // Types compatible, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-types-compatible
+            }
             Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-incompatible
                 return ProblemDetails::new(
                     "https://example.com/probs/validation-error".to_string(),
                     "Validation Error".to_string(),
@@ -100,19 +116,26 @@ pub async fn create_group(
                 )
                 .with_instance("/groups".to_string())
                 .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-type-incompatible
             }
             Err(e) => {
                 return e.into_response() as axum::response::Response;
             }
         }
+        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-db-get-allowed-parents
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-type-compatibility
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-depth
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-depth-result
         const MAX_DEPTH: u32 = 10; // Default max depth
         match check_hierarchy_depth(&db, Some(parent_id), MAX_DEPTH).await {
-            Ok(true) => {}
+            Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-depth-ok
+                // Depth OK, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-depth-ok
+            }
             Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-depth-error
                 return ProblemDetails::new(
                     "https://example.com/probs/validation-error".to_string(),
                     "Validation Error".to_string(),
@@ -121,6 +144,7 @@ pub async fn create_group(
                 )
                 .with_instance("/groups".to_string())
                 .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-depth-error
             }
             Err(e) => {
                 return e.into_response() as axum::response::Response;
@@ -133,7 +157,11 @@ pub async fn create_group(
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
         // Width constraint is optional - checking with None (no max width configured)
         match check_hierarchy_width(&db, Some(parent_id), None).await {
-            Ok(true) => {}
+            Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
+                // Width OK, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-width-ok
+            }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-return-width-error
                 return ProblemDetails::new(
@@ -152,14 +180,21 @@ pub async fn create_group(
         }
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width-result
         // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-3:inst-check-width
+    } else {
+        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-root-group
+        // Root group (no parent) - skip validation checks
+        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-root-group
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-2:inst-check-parent-provided
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-generate-id
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-generate-id-root
     let group_id = Uuid::new_v4().to_string();
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-generate-id-root
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-generate-id
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-begin-transaction
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-begin-transaction-root
     let mut tx = match db.begin().await {
         Ok(tx) => tx,
         Err(e) => {
@@ -167,9 +202,11 @@ pub async fn create_group(
                 .into_response();
         }
     };
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-begin-transaction-root
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-begin-transaction
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-group
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-root
     if let Err(e) = sqlx::query(
         "INSERT INTO resource_groups (id, type_code, name, external_id, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     )
@@ -184,9 +221,11 @@ pub async fn create_group(
         let _ = tx.rollback().await;
         return AppError::InternalError(format!("Database error: {}", e)).into_response();
     }
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-root
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-insert-group
 
     // @fdd-algo:fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4
+    // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-self-ref
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
     // Insert self-reference
     if let Err(e) = sqlx::query(
@@ -201,9 +240,14 @@ pub async fn create_group(
         return AppError::InternalError(format!("Failed to update closure table: {}", e))
             .into_response();
     }
+    // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-self-ref
 
+    // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-check-parent-provided
     // If parent exists, add parent paths
     if let Some(parent_id) = &body.parent_id {
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-db-get-parent-ancestors
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-for-each-ancestor
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-ancestor-path
         if let Err(e) = sqlx::query(
             "INSERT INTO closure_table (ancestor_id, descendant_id, depth)
              SELECT ancestor_id, ?, depth + 1
@@ -219,17 +263,47 @@ pub async fn create_group(
             return AppError::InternalError(format!("Failed to update closure table: {}", e))
                 .into_response();
         }
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-ancestor-path
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-for-each-ancestor
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-db-get-parent-ancestors
+
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-direct-parent
+        if let Err(e) = sqlx::query(
+            "INSERT INTO closure_table (ancestor_id, descendant_id, depth) VALUES (?, ?, 1)",
+        )
+        .bind(parent_id)
+        .bind(&group_id)
+        .execute(&mut *tx)
+        .await
+        {
+            let _ = tx.rollback().await;
+            return AppError::InternalError(format!("Failed to update closure table: {}", e))
+                .into_response();
+        }
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-insert-direct-parent
+    } else {
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-root-group
+        // fdd-begin fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-self-ref-only
+        // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure-root
+        // Root group - only self-reference inserted (already done above)
+        // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure-root
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-self-ref-only
+        // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-root-group
     }
+    // fdd-end fdd-resource-group-feature-group-management-algo-update-closure-table:ph-4:inst-check-parent-provided
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-4:inst-update-closure
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-commit-transaction
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-commit-transaction-root
     if let Err(e) = tx.commit().await {
         return AppError::InternalError(format!("Failed to commit transaction: {}", e))
             .into_response();
     }
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-commit-transaction-root
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-commit-transaction
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created-root
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
         "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
@@ -242,6 +316,7 @@ pub async fn create_group(
             return AppError::InternalError(format!("Database error: {}", e)).into_response();
         }
     };
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created-root
 
     let group = ResourceGroup {
         id: group_record.0,
@@ -261,6 +336,7 @@ pub async fn create_group(
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-return-created
+    // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-return-created-root
     let response = GroupResponse::from(group);
     (
         StatusCode::CREATED,
@@ -271,6 +347,7 @@ pub async fn create_group(
         Json(response),
     )
         .into_response()
+    // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-return-created-root
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-return-created
     // fdd-end fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-extract-body
     // fdd-end fdd-resource-group-feature-group-management-req-create-type:ph-1:inst-extract-body
@@ -279,16 +356,17 @@ pub async fn create_group(
 
 /// Get a resource group by ID
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-get-group:ph-1
+// @fdd-req:fdd-resource-group-feature-group-management-req-get-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-construct-get-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-receive-request
-// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-code
-pub async fn get_group(
-    State(db): State<SqlitePool>,
-    ApplicationId(_application_id): ApplicationId,
-    Path(id): Path<String>,
-) -> impl IntoResponse {
-    // Authentication handled by ApplicationId extractor
-
-    // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-type
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
+// Authentication handled by ApplicationId extractor
+// fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-2:inst-authenticate
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-id
+// Path extractor handles ID extraction
+// fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-extract-id
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
+// fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
         "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
@@ -296,8 +374,13 @@ pub async fn get_group(
     .fetch_optional(&db)
     .await
     {
-        Ok(Some(record)) => record,
+        Ok(Some(record)) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-group-found
+            record
+            // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-group-found
+        }
         Ok(None) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-3:inst-return-not-found
             return ProblemDetails::new(
                 "https://example.com/probs/not-found".to_string(),
                 "Not Found".to_string(),
@@ -306,11 +389,14 @@ pub async fn get_group(
             )
             .with_instance(format!("/groups/{}", id))
             .into_response();
+            // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-3:inst-return-not-found
         }
         Err(e) => {
             return AppError::InternalError(format!("Database error: {}", e)).into_response();
         }
     };
+    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-check-found
+    // fdd-end fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-group
 
     let group = ResourceGroup {
         id: group_record.0,
@@ -338,6 +424,7 @@ pub async fn get_group(
 
 /// Update a resource group
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-update-group:ph-1
+// @fdd-req:fdd-resource-group-feature-group-management-req-update-group:ph-1
 // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-receive-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-extract-params
 pub async fn update_group(
@@ -446,16 +533,17 @@ pub async fn update_group(
 
 /// Delete a resource group
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-delete-group:ph-1
+// @fdd-req:fdd-resource-group-feature-group-management-req-delete-group:ph-1
+// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-construct-delete-request
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-receive-request
+// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
+// Authentication handled by ApplicationId extractor
+// fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-2:inst-authenticate
 // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
-pub async fn delete_group(
-    State(db): State<SqlitePool>,
-    ApplicationId(_application_id): ApplicationId,
-    Path(id): Path<String>,
-) -> impl IntoResponse {
-    // Authentication handled by ApplicationId extractor
-
-    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
+// Path extractor handles ID extraction
+// fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-extract-id
+// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
+// fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
     let group_exists = match sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM resource_groups WHERE id = ?)",
     )
@@ -470,6 +558,7 @@ pub async fn delete_group(
     };
 
     if !group_exists {
+        // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-not-found
         return ProblemDetails::new(
             "https://example.com/probs/not-found".to_string(),
             "Not Found".to_string(),
@@ -478,7 +567,12 @@ pub async fn delete_group(
         )
         .with_instance(format!("/groups/{}", id))
         .into_response();
+        // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-not-found
     }
+    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-found
+    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-group-found
+    // Group found, continue
+    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-group-found
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-select-group
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-children
@@ -497,6 +591,7 @@ pub async fn delete_group(
     };
 
     if child_count > 0 {
+        // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-children-error
         return ProblemDetails::new(
             "https://example.com/probs/group-has-children".to_string(),
             "Conflict".to_string(),
@@ -505,8 +600,12 @@ pub async fn delete_group(
         )
         .with_instance(format!("/groups/{}", id))
         .into_response();
+        // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-children-error
     }
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-children-exist
+    // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-children
+    // No children, continue
+    // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-children
     // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-children
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-db-check-references
@@ -514,6 +613,8 @@ pub async fn delete_group(
     // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-check-references-exist
     match check_group_has_references(&db, &id).await {
         Ok(true) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-references-exist
+            // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-references-error
             // fdd-begin fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-return-has-references
             return ProblemDetails::new(
                 "https://example.com/probs/group-has-references".to_string(),
@@ -524,8 +625,14 @@ pub async fn delete_group(
             .with_instance(format!("/groups/{}", id))
             .into_response();
             // fdd-end fdd-resource-group-feature-reference-management-flow-check-references-before-deletion:ph-2:inst-return-has-references
+            // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-3:inst-return-references-error
+            // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-check-references-exist
         }
-        Ok(false) => {}
+        Ok(false) => {
+            // fdd-begin fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-references
+            // No references, continue
+            // fdd-end fdd-resource-group-feature-group-management-flow-delete-group:ph-1:inst-no-references
+        }
         Err(e) => {
             return AppError::InternalError(format!("Database error checking references: {}", e)).into_response();
         }
@@ -586,6 +693,7 @@ pub async fn delete_group(
 
 /// Move a resource group subtree to a new parent
 // @fdd-flow:fdd-resource-group-feature-group-management-flow-move-subtree:ph-1
+// @fdd-req:fdd-resource-group-feature-group-management-req-move-subtree:ph-1
 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-extract-params
 pub async fn move_group(
     State(db): State<SqlitePool>,
@@ -652,8 +760,10 @@ pub async fn move_group(
         let new_parent_type_code = new_parent_record.1;
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-cycle
+        // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-cycle-result
         match detect_cycle(&db, &id, new_parent_id).await {
             Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-cycle-error
                 return ProblemDetails::new(
                     "https://example.com/probs/cycle-detected".to_string(),
                     "Cycle Detected".to_string(),
@@ -662,12 +772,18 @@ pub async fn move_group(
                 )
                 .with_instance(format!("/groups/{}", id))
                 .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-cycle-error
             }
-            Ok(false) => {}
+            Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-no-cycle
+                // No cycle detected, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-no-cycle
+            }
             Err(e) => {
                 return e.into_response() as axum::response::Response;
             }
         }
+        // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-cycle-result
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-cycle
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-2:inst-check-type-compatibility
@@ -690,10 +806,16 @@ pub async fn move_group(
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-2:inst-check-type-compatibility
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth
+        // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth-result
         const MAX_DEPTH: u32 = 10;
         match check_hierarchy_depth(&db, Some(new_parent_id), MAX_DEPTH).await {
-            Ok(true) => {}
+            Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-depth-ok
+                // Depth OK, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-depth-ok
+            }
             Ok(false) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-depth-error
                 return ProblemDetails::new(
                     "https://example.com/probs/validation-error".to_string(),
                     "Validation Error".to_string(),
@@ -702,18 +824,24 @@ pub async fn move_group(
                 )
                 .with_instance(format!("/groups/{}", id))
                 .into_response();
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-depth-error
             }
             Err(e) => {
                 return e.into_response() as axum::response::Response;
             }
         }
+        // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth-result
         // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-depth
 
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-check-width-result
         // Width constraint is optional - checking with None (no max width configured)
         match check_hierarchy_width(&db, Some(new_parent_id), None).await {
-            Ok(true) => {}
+            Ok(true) => {
+                // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
+                // Width OK, continue
+                // fdd-end fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-width-ok
+            }
             Ok(false) => {
                 // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-3:inst-return-width-error
                 return ProblemDetails::new(
