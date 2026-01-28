@@ -63,6 +63,14 @@
       "path": "FDD-Adapter/architecture/features/feature-reference-management/DESIGN.md",
       "format": "FDD",
       "traceability_enabled": true
+    },
+    {
+      "kind": "SRC",
+      "system": "resource-group",
+      "path": ".",
+      "format": "CONTEXT",
+      "traceability_enabled": true,
+      "extensions": [".rs"]
     }
   ]
 }

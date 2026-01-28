@@ -66,7 +66,7 @@ pub async fn create_group(
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-parent
         // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-check-parent-exists
         let parent_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-            "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+            "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
         )
         .bind(parent_id)
         .fetch_optional(&db)
@@ -236,7 +236,7 @@ pub async fn create_group(
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-create-group:ph-1:inst-db-select-created
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-        "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+        "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
     .bind(&group_id)
     .fetch_one(&db)
@@ -292,7 +292,7 @@ pub async fn get_group(
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-get-group:ph-1:inst-db-select-type
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-        "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+        "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&db)
@@ -407,7 +407,7 @@ pub async fn update_group(
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-update-group:ph-1:inst-db-select-updated
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-        "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+        "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
     .bind(&id)
     .fetch_one(&db)
@@ -594,7 +594,7 @@ pub async fn move_group(
 
     // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-db-select-group
     let group_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-        "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+        "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&db)
@@ -623,7 +623,7 @@ pub async fn move_group(
     if let Some(new_parent_id) = &body.new_parent_id {
         // fdd-begin fdd-resource-group-feature-group-management-flow-move-subtree:ph-1:inst-db-select-new-parent
         let new_parent_record = match sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, String, String)>(
-            "SELECT id, type_code, name, external_id, parent_id, created_at, updated_at FROM resource_groups WHERE id = ?",
+            "SELECT id, type_code, name, external_id, parent_id, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_groups WHERE id = ?",
         )
         .bind(new_parent_id)
         .fetch_optional(&db)

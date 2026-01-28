@@ -104,7 +104,7 @@ pub async fn create_type(
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-create-type:ph-1:inst-db-select-created
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types WHERE code = ?",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types WHERE code = ?",
     )
     .bind(&body.code)
     .fetch_one(&db)
@@ -157,7 +157,7 @@ pub async fn get_type(
 ) -> impl IntoResponse {
     // fdd-begin fdd-resource-group-feature-type-management-flow-get-type:ph-1:inst-db-select-type
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types WHERE code = ?",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types WHERE code = ?",
     )
     .bind(&code)
     .fetch_optional(&db)
@@ -227,7 +227,7 @@ pub async fn update_type(
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-db-select-type
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types WHERE code = ?",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types WHERE code = ?",
     )
     .bind(&code)
     .fetch_optional(&db)
@@ -314,7 +314,7 @@ pub async fn update_type(
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-db-select-updated
     let updated_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types WHERE code = ?",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types WHERE code = ?",
     )
     .bind(&code)
     .fetch_one(&db)
@@ -334,12 +334,14 @@ pub async fn update_type(
         allowed_parent_types,
         owner_id: updated_record.2,
         owner_type: updated_record.3,
-        created_at: chrono::DateTime::parse_from_rfc3339(&updated_record.4)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
-        updated_at: chrono::DateTime::parse_from_rfc3339(&updated_record.5)
-            .unwrap()
-            .with_timezone(&chrono::Utc),
+        created_at: match parse_rfc3339_timestamp(&updated_record.4) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
+        updated_at: match parse_rfc3339_timestamp(&updated_record.5) {
+            Ok(dt) => dt,
+            Err(e) => return e.into_response(),
+        },
     };
     // fdd-end fdd-resource-group-feature-type-management-flow-update-type:ph-1:inst-db-select-updated
 
@@ -365,7 +367,7 @@ pub async fn delete_type(
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-delete-type:ph-1:inst-db-select-type
     let type_record = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types WHERE code = ?",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types WHERE code = ?",
     )
     .bind(&code)
     .fetch_optional(&db)
@@ -461,7 +463,7 @@ pub async fn delete_type(
 pub async fn list_types(State(db): State<SqlitePool>) -> impl IntoResponse {
     // fdd-begin fdd-resource-group-feature-type-management-flow-list-types:ph-1:inst-db-select-all
     let type_records = match sqlx::query_as::<_, (String, String, String, String, String, String)>(
-        "SELECT code, allowed_parent_types, owner_id, owner_type, created_at, updated_at FROM resource_group_types ORDER BY code",
+        "SELECT code, allowed_parent_types, owner_id, owner_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at, strftime('%Y-%m-%dT%H:%M:%SZ', updated_at) as updated_at FROM resource_group_types ORDER BY code",
     )
     .fetch_all(&db)
     .await
@@ -474,27 +476,31 @@ pub async fn list_types(State(db): State<SqlitePool>) -> impl IntoResponse {
     // fdd-end fdd-resource-group-feature-type-management-flow-list-types:ph-1:inst-db-select-all
 
     // fdd-begin fdd-resource-group-feature-type-management-flow-list-types:ph-1:inst-return-list
-    let types: Vec<TypeResponse> = type_records
+    let types: Result<Vec<TypeResponse>, ProblemDetails> = type_records
         .into_iter()
         .map(|record| {
             let allowed_parent_types: Vec<String> = serde_json::from_str(&record.1)
                 .unwrap_or_default();
 
-            ResourceGroupType {
+            let created_at = parse_rfc3339_timestamp(&record.4)?;
+            let updated_at = parse_rfc3339_timestamp(&record.5)?;
+
+            Ok(ResourceGroupType {
                 code: record.0,
                 allowed_parent_types,
                 owner_id: record.2,
                 owner_type: record.3,
-                created_at: chrono::DateTime::parse_from_rfc3339(&record.4)
-                    .unwrap()
-                    .with_timezone(&chrono::Utc),
-                updated_at: chrono::DateTime::parse_from_rfc3339(&record.5)
-                    .unwrap()
-                    .with_timezone(&chrono::Utc),
+                created_at,
+                updated_at,
             }
-            .into()
+            .into())
         })
         .collect();
+
+    let types = match types {
+        Ok(types) => types,
+        Err(e) => return e.into_response(),
+    };
 
     (StatusCode::OK, Json(types)).into_response()
     // fdd-end fdd-resource-group-feature-type-management-flow-list-types:ph-1:inst-return-list

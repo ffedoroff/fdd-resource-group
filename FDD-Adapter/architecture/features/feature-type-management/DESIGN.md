@@ -43,7 +43,7 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /types with JSON body (code, allowed_parent_types) - `inst-construct-create-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request: POST /types with JSON body (code, allowed_parent_types) - `inst-construct-create-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token in Authorization header - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
 4. [x] - `ph-1` - Route handler receives request and extracts JSON body - `inst-extract-body`
@@ -84,7 +84,7 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types/{code} - `inst-construct-get-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types/{code} - `inst-construct-get-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
 4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
@@ -112,7 +112,7 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: PATCH /types/{code} with JSON body (allowed_parent_types) - `inst-construct-update-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request: PATCH /types/{code} with JSON body (allowed_parent_types) - `inst-construct-update-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
 4. [x] - `ph-1` - Route handler extracts type code from path parameter and JSON body - `inst-extract-params`
@@ -151,7 +151,7 @@ The Type Management feature enables applications to define and manage resource g
 - Type not found results in 404 Not Found
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /types/{code} - `inst-construct-delete-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request: DELETE /types/{code} - `inst-construct-delete-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware validates Bearer token and extracts application_id - `inst-authenticate`
 4. [x] - `ph-1` - Route handler extracts type code from path parameter - `inst-extract-code`
@@ -184,7 +184,7 @@ The Type Management feature enables applications to define and manage resource g
 - Unauthorized application results in 401 Unauthorized
 
 **Steps**:
-1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types - `inst-construct-list-request` (client-side)
+1. [ ] - `ph-1` - Application Service constructs HTTP request: GET /types - `inst-construct-list-request`
 2. [x] - `ph-1` - API: HTTP request arrives at Axum HTTP server with Bearer token - `inst-receive-request`
 3. [x] - `ph-2` - Authentication middleware validates Bearer token - `inst-authenticate`
 4. [x] - `ph-1` - Route handler processes list request - `inst-process-list`

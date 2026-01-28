@@ -5,6 +5,8 @@
 use std::net::SocketAddr;
 
 use resource_group::create_app;
+use sqlx::sqlite::SqliteConnectOptions;
+use std::str::FromStr;
 
 #[tokio::main]
 async fn main() {
@@ -13,9 +15,13 @@ async fn main() {
 
     // Connect to database
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "sqlite:./resource-group.db".to_string());
+        .unwrap_or_else(|_| "sqlite::resource-group.db".to_string());
     
-    let db = sqlx::SqlitePool::connect(&database_url)
+    let mut options = SqliteConnectOptions::from_str(&database_url)
+        .expect("Failed to parse database URL");
+    options = options.create_if_missing(true);
+    
+    let db = sqlx::SqlitePool::connect_with(options)
         .await
         .expect("Failed to connect to database");
 
