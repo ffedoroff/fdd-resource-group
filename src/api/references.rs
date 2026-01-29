@@ -149,7 +149,7 @@ pub async fn create_reference(
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-db-insert-reference
     if let Err(e) = sqlx::query(
-        "INSERT INTO resource_group_references (id, group_id, external_resource_id, external_resource_type, created_at) VALUES (?, ?, ?, ?, datetime('now'))",
+        "INSERT INTO resource_group_references (id, group_id, external_resource_id, external_resource_type, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)",
     )
     .bind(&reference_id)
     .bind(&group_id)
@@ -164,7 +164,7 @@ pub async fn create_reference(
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-create-reference:ph-1:inst-db-select-created
     let reference_record = match sqlx::query_as::<_, (String, String, String, String, String)>(
-        "SELECT id, group_id, external_resource_id, external_resource_type, created_at FROM resource_group_references WHERE id = ?",
+        "SELECT id, group_id, external_resource_id, external_resource_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at FROM resource_group_references WHERE id = ?",
     )
     .bind(&reference_id)
     .fetch_one(&db)
@@ -260,7 +260,7 @@ pub async fn list_references(
 
     // fdd-begin fdd-resource-group-feature-reference-management-flow-list-references:ph-1:inst-db-select-references
     let references = match sqlx::query_as::<_, (String, String, String, String, String)>(
-        "SELECT id, group_id, external_resource_id, external_resource_type, created_at FROM resource_group_references WHERE group_id = ? ORDER BY created_at DESC",
+        "SELECT id, group_id, external_resource_id, external_resource_type, strftime('%Y-%m-%dT%H:%M:%SZ', created_at) as created_at FROM resource_group_references WHERE group_id = ? ORDER BY created_at DESC",
     )
     .bind(&group_id)
     .fetch_all(&db)

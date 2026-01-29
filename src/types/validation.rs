@@ -119,3 +119,233 @@ pub async fn check_type_in_use(
 
     Ok(result > 0)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::SqlitePool;
+
+    async fn setup_test_db() -> SqlitePool {
+        let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        pool
+    }
+
+    #[test]
+    fn test_validate_type_code_format_success() {
+        assert!(validate_type_code_format("valid-code").is_ok());
+        assert!(validate_type_code_format("a").is_ok());
+        assert!(validate_type_code_format(&"a".repeat(63)).is_ok());
+    }
+
+    #[test]
+    fn test_validate_type_code_format_empty() {
+        let result = validate_type_code_format("");
+        assert!(result.is_err());
+        let err = result.unwrap_err();
+        assert_eq!(err.status, StatusCode::BAD_REQUEST);
+        assert!(err.detail.contains("empty"));
+    }
+
+    #[test]
+    fn test_validate_type_code_format_too_long() {
+        let result = validate_type_code_format(&"a".repeat(64));
+        assert!(result.is_err());
+        let err = result.unwrap_err();
+        assert_eq!(err.status, StatusCode::BAD_REQUEST);
+        assert!(err.detail.contains("1-63"));
+    }
+
+    #[test]
+    fn test_validate_type_code_format_with_spaces() {
+        let result = validate_type_code_format("invalid code");
+        assert!(result.is_err());
+        let err = result.unwrap_err();
+        assert_eq!(err.status, StatusCode::BAD_REQUEST);
+        assert!(err.detail.contains("spaces"));
+    }
+
+    #[tokio::test]
+    async fn test_check_type_code_exists_found() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("test-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let exists = check_type_code_exists(&pool, "test-type").await.unwrap();
+        assert!(exists);
+    }
+
+    #[tokio::test]
+    async fn test_check_type_code_exists_not_found() {
+        let pool = setup_test_db().await;
+        
+        let exists = check_type_code_exists(&pool, "nonexistent").await.unwrap();
+        assert!(!exists);
+    }
+
+    #[tokio::test]
+    async fn test_check_type_code_exists_case_insensitive() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("Test-Type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let exists = check_type_code_exists(&pool, "test-type").await.unwrap();
+        assert!(exists);
+    }
+
+    #[tokio::test]
+    async fn test_validate_parent_types_success() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("parent-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let result = validate_parent_types(&pool, &["parent-type".to_string()]).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_validate_parent_types_not_found() {
+        let pool = setup_test_db().await;
+        
+        let result = validate_parent_types(&pool, &["nonexistent".to_string()]).await;
+        assert!(result.is_err());
+        let err = result.unwrap_err();
+        assert_eq!(err.status, StatusCode::BAD_REQUEST);
+        assert!(err.detail.contains("does not exist"));
+    }
+
+    #[tokio::test]
+    async fn test_validate_parent_types_multiple() {
+        let pool = setup_test_db().await;
+        
+        for code in ["parent1", "parent2"] {
+            sqlx::query(
+                "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            )
+            .bind(code)
+            .bind("[]")
+            .bind("app-123")
+            .bind("application")
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+
+        let result = validate_parent_types(&pool, &["parent1".to_string(), "parent2".to_string()]).await;
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn test_check_type_ownership_true() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("test-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let is_owner = check_type_ownership(&pool, "test-type", "app-123").await.unwrap();
+        assert!(is_owner);
+    }
+
+    #[tokio::test]
+    async fn test_check_type_ownership_false() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("test-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let is_owner = check_type_ownership(&pool, "test-type", "app-456").await.unwrap();
+        assert!(!is_owner);
+    }
+
+    #[tokio::test]
+    async fn test_check_type_in_use_true() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("test-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let group_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query(
+            "INSERT INTO resource_groups (id, type_code, name, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind(&group_id)
+        .bind("test-type")
+        .bind("Test Group")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let in_use = check_type_in_use(&pool, "test-type").await.unwrap();
+        assert!(in_use);
+    }
+
+    #[tokio::test]
+    async fn test_check_type_in_use_false() {
+        let pool = setup_test_db().await;
+        
+        sqlx::query(
+            "INSERT INTO resource_group_types (code, allowed_parent_types, owner_id, owner_type, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .bind("test-type")
+        .bind("[]")
+        .bind("app-123")
+        .bind("application")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let in_use = check_type_in_use(&pool, "test-type").await.unwrap();
+        assert!(!in_use);
+    }
+}

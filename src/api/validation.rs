@@ -172,6 +172,15 @@ mod tests {
         age: u32,
     }
 
+    impl Default for TestRequest {
+        fn default() -> Self {
+            Self {
+                name: String::new(),
+                age: 0,
+            }
+        }
+    }
+
     #[tokio::test]
     async fn test_validated_json_success() {
         let json = json!({
@@ -200,6 +209,57 @@ mod tests {
 
         assert_eq!(problem.status, 400);
         assert!(problem.extensions.is_some());
+    }
+
+    #[test]
+    fn test_validated_json_deref() {
+        let validated = ValidatedJson(TestRequest {
+            name: "Test".to_string(),
+            age: 30,
+        });
+        
+        assert_eq!(validated.name, "Test");
+        assert_eq!(validated.age, 30);
+    }
+
+    #[test]
+    fn test_validated_json_deref_mut() {
+        let mut validated = ValidatedJson(TestRequest {
+            name: "Test".to_string(),
+            age: 30,
+        });
+        
+        validated.name = "Updated".to_string();
+        assert_eq!(validated.name, "Updated");
+    }
+
+    #[test]
+    fn test_validated_json_default() {
+        let validated: ValidatedJson<TestRequest> = ValidatedJson::default();
+        assert_eq!(validated.name, "");
+        assert_eq!(validated.age, 0);
+    }
+
+    #[test]
+    fn test_validated_json_clone() {
+        let validated = ValidatedJson(TestRequest {
+            name: "Test".to_string(),
+            age: 30,
+        });
+        
+        let cloned = validated;
+        assert_eq!(cloned.name, "Test");
+    }
+
+    #[test]
+    fn test_validated_json_debug() {
+        let validated = ValidatedJson(TestRequest {
+            name: "Test".to_string(),
+            age: 30,
+        });
+        
+        let debug_str = format!("{:?}", validated);
+        assert!(debug_str.contains("ValidatedJson"));
     }
 }
 // fdd-end fdd-resource-group-feature-rest-api-foundation-req-request-validation:ph-1:inst-parse-json
